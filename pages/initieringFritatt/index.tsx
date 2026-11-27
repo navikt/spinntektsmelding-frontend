@@ -98,6 +98,8 @@ const InitieringFritatt: NextPage = () => {
 
   const orgnr = useWatch({ name: 'organisasjonsnummer', control: methods.control });
 
+  console.log('orgnr:', orgnr);
+
   const arbeidsgiverTilganger = useMemo(() => mapArbeidsgiverTilganger(tilganger), [tilganger]);
 
   const {
@@ -402,11 +404,17 @@ const InitieringFritatt: NextPage = () => {
           )}
           <div className={lokalStyling.knapperad}>
             <ButtonBack onClick={() => history.back()} />
+<<<<<<< HEAD
             {skjemaKlart && (
               <Button variant='primary' className={lokalStyling.primaryKnapp} loading={isLoading}>
                 Neste
               </Button>
             )}
+=======
+            <Button variant='primary' className={lokalStyling.primaryKnapp} loading={isLoading}>
+              Neste
+            </Button>
+>>>>>>> 5e645777 (Ikke submit på tilbake)
             <ButtonTilbakestill onClick={() => reset()} />
           </div>
         </form>
