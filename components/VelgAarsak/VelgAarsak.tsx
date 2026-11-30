@@ -30,11 +30,6 @@ export default function VelgAarsak({ legend, name, visNyeAlternativer = false }:
 
   const error = findErrorInRHFErrors(name, errors);
 
-  const handleToggleUtvidedeKategorier = (event: React.MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    setVisUtvidedeKategorier(!visUtvidedeKategorier);
-  };
-
   const utvidedeKategorier = [
     {
       value: SelvbestemtTypeConst.MedArbeidsforhold,
@@ -160,8 +155,9 @@ export default function VelgAarsak({ legend, name, visNyeAlternativer = false }:
                   </RadioCard>
                 ))}
               <Button
+                type='button'
                 variant='tertiary'
-                onClick={handleToggleUtvidedeKategorier}
+                onClick={() => setVisUtvidedeKategorier((vis) => !vis)}
                 icon={visUtvidedeKategorier ? <ChevronUpIcon /> : <ChevronDownIcon />}
                 className={lokalStyling.toggleButton}
               >

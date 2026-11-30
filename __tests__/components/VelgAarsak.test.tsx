@@ -134,6 +134,33 @@ describe('VelgAarsak', () => {
     expect(screen.getByRole('button', { name: `Vis flere situasjoner (${alternativer.length})` })).toBeInTheDocument();
   });
 
+  it('utvider og skjuler situasjoner uten å sende skjemaet', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+      >
+        <VelgAarsak legend={legend} name={name} visNyeAlternativer />
+        <button type='submit'>Send</button>
+      </form>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Vis flere situasjoner (4)' }));
+    expect(screen.getByRole('radio', { name: 'Ingen av situasjonene passer' })).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Vis færre situasjoner' }));
+    expect(screen.queryByRole('radio', { name: 'Ingen av situasjonene passer' })).not.toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith();
+  });
+
   it.skip('allows selecting a radio option', async () => {
     render(<VelgAarsak legend={legend} name={name} />);
 

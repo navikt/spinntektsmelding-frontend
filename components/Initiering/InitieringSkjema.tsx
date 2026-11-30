@@ -62,7 +62,6 @@ export default function InitieringSkjema({
 
   const submitForm: SubmitHandler<SkjemaFnr> = (skjemaData) => {
     setIdentitetsnummer(skjemaData.identitetsnummer);
-    setAarsakSelvbestemtInnsending(skjemaData.aarsakInnsending);
     logEvent('skjemaspørsmål besvart', {
       skjemanavn: 'InitieringSkjema',
       skjemaId: 'InitieringSkjema',
@@ -87,9 +86,6 @@ export default function InitieringSkjema({
         return;
       case SelvbestemtTypeConst.BehandlingsdagerMedAnnetSykefravaer:
       case SelvbestemtTypeConst.MedArbeidsforhold:
-        setAarsakSelvbestemtInnsending(SelvbestemtTypeConst.MedArbeidsforhold);
-        router.push('/initieringAnnet', { scroll: false });
-        return;
       default:
         setAarsakSelvbestemtInnsending(SelvbestemtTypeConst.MedArbeidsforhold);
         router.push('/initieringAnnet', { scroll: false });

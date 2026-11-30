@@ -73,10 +73,17 @@ Innsending fungerer også når Faro er deaktivert.
 ## Selvbestemte alternativer og Unleash
 
 Flagget `frontend-inntektsmelding-selvbestemt-alternativer` styrer alle nye radiovalg i
-[VelgAarsak](./components/VelgAarsak/VelgAarsak.tsx). Dagens fire valg vises alltid.
-Ingen nye valg legges til med denne endringen. Nye valg defineres i den lokale
-`nyeAlternativer`-listen inne i komponenten. Bare den låste flaggverdien sendes inn
-som `visNyeAlternativer`; oppdater samtidig skjemavalidering og navigering for den nye årsaken.
+[VelgAarsak](./components/VelgAarsak/VelgAarsak.tsx). Når flagget er av, vises de fire
+eksisterende valgene. Når flagget er på, erstattes de med sju hovedvalg og fire
+utvidede situasjoner bak «Vis flere situasjoner». De utvidede situasjonene defineres
+i den lokale `utvidedeKategorier`-listen. Bare den låste flaggverdien sendes inn som
+`visNyeAlternativer`; oppdater samtidig skjemavalidering og navigering når nye årsaker legges til.
+
+I lokal utvikling (`NODE_ENV=development`) er flagget alltid på uten å kontakte Unleash.
+[De eksisterende Playwright-testene](./tests/selvbestemt.spec.ts) låser gammel variant
+ved å sette `im-dialog:selvbestemt-alternativer:v1` til `false` i `sessionStorage` før
+sidelasting. [Testene for nye alternativer](./tests/selvbestemt-alternativer.spec.ts)
+dekker den nye varianten.
 
 Unleash evalueres kun på serveren med den offisielle Node-SDK-en. Den bruker
 `UNLEASH_SERVER_API_URL`, `UNLEASH_SERVER_API_TOKEN` og `UNLEASH_SERVER_API_ENV` fra
