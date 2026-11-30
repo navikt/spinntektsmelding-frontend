@@ -55,7 +55,7 @@ export const KvitteringNavNoSchema = z.object({
           z.object({
             inkludertISykefravaer: z.boolean(),
             yrkesbeskrivelse: z.string(),
-            stillingsprosent: z.number().min(0).max(100),
+            stillingsprosent: z.number(),
             inntekt: z.number().min(0)
           })
         )
