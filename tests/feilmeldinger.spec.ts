@@ -6,13 +6,9 @@ const uuid = '8d1b4043-5a9e-4225-9ba8-5dc22f515796';
 const baseUrl = `http://localhost:3000/im-dialog/${uuid}`;
 
 async function analyzeA11y(page: Page) {
-  try {
-    return await new AxeBuilder({ page }).analyze();
-  } catch {
-    await page.waitForLoadState('domcontentloaded');
-    await page.waitForLoadState('networkidle');
-    return await new AxeBuilder({ page }).analyze();
-  }
+  const browserName = page.context().browser()?.browserType().name();
+
+  return new AxeBuilder({ page }).setLegacyMode(browserName === 'firefox').analyze();
 }
 
 test.describe('Trigge så mange feilmeldinger som mulig', () => {
