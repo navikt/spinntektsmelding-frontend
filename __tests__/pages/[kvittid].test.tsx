@@ -1,4 +1,5 @@
-import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { axe } from 'jest-axe';
 import { vi, expect, describe, it, beforeEach, afterEach } from 'vitest';
 import Kvittering, { getServerSideProps } from '../../pages/kvittering/[kvittid]';
@@ -76,6 +77,7 @@ describe('kvittering', () => {
   afterEach(() => {
     // You can chose to set the store's state to a default value here.
     vi.resetAllMocks();
+    vi.restoreAllMocks();
     cleanup();
   });
 
@@ -164,8 +166,12 @@ describe('kvittering', () => {
 
   it('does not render FAISU for a normalized receipt without the field', () => {
     const source = kvitteringsdataBackend.selvbestemtInntektsmelding;
-    const kvitteringData = KvitteringNavNoSchema.shape.skjema.parse(source);
-    expect(kvitteringData).not.toHaveProperty('flereArbeidsforhold');
+    const kvitteringData = KvitteringNavNoSchema.shape.skjema.parse({
+      ...source,
+      forespoerselId: '8d50ef20-37b5-4829-ad83-56219e70b375',
+      avsenderTlf: source.avsender.tlf
+    });
+    expect(kvitteringData.flereArbeidsforhold).toBeNull();
     useBoundStore.setState({ kvitteringData });
 
     render(<Kvittering kvittid={source.id} kvittering={null} dataFraBackend={false} kvitteringStatus={200} />);
@@ -254,6 +260,48 @@ describe('kvittering', () => {
     const naturalytelserHeadings = screen.getAllByText(/Naturalytelser/i);
     expect(naturalytelserHeadings.length).toBeGreaterThan(0);
   });
+
+  it.each([true, false])(
+    'server-renders the backend receipt variant with visGeneriskKvittering=%s despite an opposite store flag',
+    (visGeneriskKvittering) => {
+      const source = kvitteringsdataBackend.selvbestemtInntektsmelding;
+      const kvittering: MottattKvittering = {
+        visGeneriskKvittering,
+        kvitteringNavNo: visGeneriskKvittering
+          ? null
+          : KvitteringNavNoSchema.parse({
+              sykmeldt: source.sykmeldt,
+              avsender: source.avsender,
+              sykmeldingsperioder: source.sykmeldingsperioder,
+              mottatt: source.mottatt,
+              skjema: {
+                ...source,
+                forespoerselId: '8d50ef20-37b5-4829-ad83-56219e70b375',
+                avsenderTlf: source.avsender.tlf
+              }
+            })
+      };
+
+      useBoundStore.setState({ visGeneriskKvittering: !visGeneriskKvittering });
+      vi.spyOn(useBoundStore, 'getInitialState').mockReturnValue(useBoundStore.getState());
+
+      const container = document.createElement('div');
+      container.innerHTML = renderToString(
+        <Kvittering kvittid={source.id} kvittering={kvittering} dataFraBackend={true} kvitteringStatus={200} />
+      );
+      const receipt = within(container);
+
+      expect(
+        receipt.queryAllByRole('heading', {
+          name: 'Denne inntektsmeldingen er mottatt fra et eksternt system'
+        })
+      ).toHaveLength(visGeneriskKvittering ? 1 : 0);
+      expect(
+        receipt.queryAllByRole('heading', { name: 'Kvittering - innsendt inntektsmelding', level: 2 })
+      ).toHaveLength(visGeneriskKvittering ? 0 : 1);
+      expect(receipt.queryAllByRole('button', { name: 'Endre' })).toHaveLength(visGeneriskKvittering ? 0 : 2);
+    }
+  );
 
   it('renders with dataFraBackend true', () => {
     const kvitteringData = {
