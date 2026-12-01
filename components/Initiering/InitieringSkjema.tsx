@@ -73,6 +73,7 @@ export default function InitieringSkjema({
       case SelvbestemtTypeConst.UtmeldtAaRegisteret:
       case SelvbestemtTypeConst.PapirSoeknad:
       case SelvbestemtTypeConst.UtenArbeidsforhold:
+      case SelvbestemtTypeConst.Annet:
         setAarsakSelvbestemtInnsending(SelvbestemtTypeConst.UtenArbeidsforhold);
         router.push('/initieringFritatt', { scroll: false });
         return;
