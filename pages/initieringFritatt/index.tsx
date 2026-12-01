@@ -40,6 +40,10 @@ import ButtonBack from '../../components/Initiering/ButtonBack';
 
 type SkjemaData = z.infer<typeof InitieringSchema>;
 
+const ArbeidsforholdIkkeFunnetSchema = z.object({
+  type: z.literal('NotFound')
+});
+
 const hentFeilmeldingHenting = (
   tilgangerFeil: boolean,
   arbeidsforholdFeil: boolean,
@@ -117,11 +121,24 @@ const InitieringFritatt: NextPage = () => {
     sykepengePerioder
   } = useInitieringData(sykmeldt.fnr, orgnr, setError, true);
 
+  const mottatteArbeidsforhold = useMemo(
+    () => EndepunktArbeidsforholdSchema.safeParse(arbeidsforholdData),
+    [arbeidsforholdData]
+  );
+  const arbeidsforholdIkkeFunnet = arbeidsforholdError
+    ? arbeidsforholdError.status === 404
+    : ArbeidsforholdIkkeFunnetSchema.safeParse(arbeidsforholdData).success;
+  const arbeidsforholdFeil =
+    !arbeidsforholdIkkeFunnet &&
+    (arbeidsforholdError || (arbeidsforholdData !== undefined && !mottatteArbeidsforhold.success));
   const visningArbeidsgiverTilganger = useMemo(() => {
+    if (arbeidsforhold.length === 0) {
+      return arbeidsgiverTilganger;
+    }
     const organisasjonsnumre = new Set(arbeidsforhold.map((arbeidsforhold) => arbeidsforhold.orgnrUnderenhet));
     return arbeidsgiverTilganger.filter((tilgang) => organisasjonsnumre.has(tilgang.orgnrUnderenhet));
   }, [arbeidsforhold, arbeidsgiverTilganger]);
-  const grunnlagsFeil = tilgangerError || arbeidsforholdError;
+  const grunnlagsFeil = tilgangerError || arbeidsforholdFeil;
   const arbeidsgivervalgKlart =
     !grunnlagsFeil &&
     !tilgangerLoading &&
@@ -129,7 +146,7 @@ const InitieringFritatt: NextPage = () => {
     !arbeidsforholdLoading &&
     !arbeidsforholdValidating &&
     tilganger !== undefined &&
-    arbeidsforholdData !== undefined;
+    (arbeidsforholdData !== undefined || arbeidsforholdIkkeFunnet);
   const arbeidsgivervalgSynkronisert =
     visningArbeidsgiverTilganger.length !== 1 || orgnr === visningArbeidsgiverTilganger[0].orgnrUnderenhet;
   const valgtArbeidsgiver = visningArbeidsgiverTilganger.find((arbeidsgiver) => arbeidsgiver.orgnrUnderenhet === orgnr);
@@ -144,7 +161,7 @@ const InitieringFritatt: NextPage = () => {
   );
   const feilmeldingHenting = hentFeilmeldingHenting(
     Boolean(tilgangerError),
-    Boolean(arbeidsforholdError),
+    Boolean(arbeidsforholdFeil),
     Boolean(arbeidsgivervalgKlart && valgtArbeidsgiver && soeknaderFeil)
   );
 
@@ -164,8 +181,7 @@ const InitieringFritatt: NextPage = () => {
       logger.warn('Innsending avbrutt: opplysninger er ikke ferdig hentet');
       return;
     }
-    const mottatteArbeidsforhold = EndepunktArbeidsforholdSchema.safeParse(arbeidsforholdData);
-    if (!mottatteArbeidsforhold.success && harArbeidsforhold) {
+    if (!mottatteArbeidsforhold.success && !arbeidsforholdIkkeFunnet) {
       logger.info(
         `Validering av innsendte skjemadata feilet: ${JSON.stringify(
           mottatteArbeidsforhold.error.issues ?? 'Ingen issues funnet'
