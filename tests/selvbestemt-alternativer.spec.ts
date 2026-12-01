@@ -27,7 +27,7 @@ test.describe('Nye selvbestemte alternativer', () => {
     await expect(group.getByRole('radio')).toHaveCount(8);
     await page.getByLabel('Ansattes fødselsnummer').fill('25087327879');
     await formPage.clickButton('Neste');
-    await expect(page).toHaveURL('http://localhost:3000/im-dialog/initieringAnnet');
+    await expect(page).toHaveURL('http://localhost:3000/im-dialog/initieringFritatt');
   });
 
   for (const { option, path } of [
