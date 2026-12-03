@@ -33,13 +33,13 @@ export default function VelgAarsak({ legend, name, visNyeAlternativer = false }:
 
   const utvidedeKategorier = [
     {
-      value: SelvbestemtTypeConst.MedArbeidsforhold,
-      label: 'Du skal endre innsendt inntektsmelding, men den ligger ikke tilgjengelig i saksoversikten'
-    },
-    {
       value: SelvbestemtTypeConst.UtenArbeidsforhold,
       label: 'Arbeidsforholdet rapporteres ikke i Aa-registeret',
       description: 'For eksempel ambassadeansatte, fisker med hyre eller varig tilrettelagt arbeid i ordinær virksomhet'
+    },
+    {
+      value: SelvbestemtTypeConst.MedArbeidsforhold,
+      label: 'Du skal endre innsendt inntektsmelding, men den ligger ikke tilgjengelig i saksoversikten'
     },
     {
       value: SelvbestemtTypeConst.Kontrollundersoekelse,
