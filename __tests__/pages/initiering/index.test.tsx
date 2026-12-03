@@ -63,20 +63,40 @@ describe('Initiering Page', () => {
 
     expect(html).toContain('Forbereder skjemaet');
     expect(html).not.toContain('type="radio"');
+    expect(html).not.toContain('Opprett inntektsmelding for et sykefravær');
+    expect(html).not.toContain('Du vil normalt få et varsel');
   });
 
-  it('beholder flaggverdien ved nye serverprops og tilbake-navigering', async () => {
-    const page = render(<Initiering nyeSelvbestemteAlternativer={true} />);
-    await screen.findByRole('radio', { name: 'Fraværet er under 16 dager og det er ikke fire ukers opptjeningstid' });
-    page.rerender(<Initiering nyeSelvbestemteAlternativer={false} />);
+  it.each([true, false])(
+    'beholder flaggverdien %s for hele siden ved nye serverprops og tilbake-navigering',
+    async (laastVerdi) => {
+      const tittel = laastVerdi
+        ? 'Hvorfor må du sende inn inntektsmelding uten at Nav har bedt om det?'
+        : 'Opprett inntektsmelding for et sykefravær';
+      const radiovalg = laastVerdi
+        ? 'Fraværet er under 16 dager og det er ikke fire ukers opptjeningstid'
+        : 'Fisker med hyre';
+      const page = render(<Initiering nyeSelvbestemteAlternativer={laastVerdi} />);
+      await screen.findByRole('radio', { name: radiovalg });
+      page.rerender(<Initiering nyeSelvbestemteAlternativer={!laastVerdi} />);
 
-    expect(vi.mocked(VelgAarsak).mock.calls.at(-1)?.[0].visNyeAlternativer).toBe(true);
-    page.unmount();
-    render(<Initiering nyeSelvbestemteAlternativer={false} />);
-    await screen.findByRole('radio', { name: 'Fraværet er under 16 dager og det er ikke fire ukers opptjeningstid' });
-    expect(vi.mocked(VelgAarsak).mock.calls.at(-1)?.[0].visNyeAlternativer).toBe(true);
-    expect(screen.getAllByRole('radio')).toHaveLength(7);
-  });
+      expect(screen.getByRole('heading', { level: 1, name: tittel })).toBeInTheDocument();
+      expect(screen.getByText(/Situasjonene under er unntak|Du vil normalt få et varsel/)).toHaveTextContent(
+        laastVerdi ? 'Situasjonene under er unntak' : 'Du vil normalt få et varsel'
+      );
+      expect(vi.mocked(VelgAarsak).mock.calls.at(-1)?.[0].visNyeAlternativer).toBe(laastVerdi);
+      page.unmount();
+      render(<Initiering nyeSelvbestemteAlternativer={!laastVerdi} />);
+      await screen.findByRole('radio', { name: radiovalg });
+
+      expect(screen.getByRole('heading', { level: 1, name: tittel })).toBeInTheDocument();
+      expect(screen.getByText(/Situasjonene under er unntak|Du vil normalt få et varsel/)).toHaveTextContent(
+        laastVerdi ? 'Situasjonene under er unntak' : 'Du vil normalt få et varsel'
+      );
+      expect(vi.mocked(VelgAarsak).mock.calls.at(-1)?.[0].visNyeAlternativer).toBe(laastVerdi);
+      expect(screen.getAllByRole('radio')).toHaveLength(laastVerdi ? 7 : 4);
+    }
+  );
 
   it('henter flagget pa serveren og hindrer delt caching av sideprops', async () => {
     vi.mocked(hentNyeSelvbestemteAlternativer).mockResolvedValue(true);
@@ -103,7 +123,7 @@ describe('Initiering Page', () => {
   it('renders the page heading and form in a single main landmark', async () => {
     render(<Initiering nyeSelvbestemteAlternativer={false} />);
 
-    const main = screen.getByRole('main');
+    const main = await screen.findByRole('main');
     expect(main).toContainElement(
       screen.getByRole('heading', { level: 1, name: 'Opprett inntektsmelding for et sykefravær' })
     );
@@ -136,12 +156,36 @@ describe('Initiering Page', () => {
     const fnrInput = await screen.findByLabelText(/Ansattes fødselsnummer/i);
     page.rerender(<Initiering nyeSelvbestemteAlternativer={false} startNyInntektsmelding />);
     expect(vi.mocked(VelgAarsak).mock.calls.at(-1)?.[0].visNyeAlternativer).toBe(false);
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Opprett inntektsmelding for et sykefravær' })
+    ).toBeInTheDocument();
     await userEvent.type(fnrInput, testFnr.GyldigeFraDolly.TestPerson1);
 
     page.rerender(<Initiering nyeSelvbestemteAlternativer={true} />);
 
     expect(vi.mocked(VelgAarsak).mock.calls.at(-1)?.[0].visNyeAlternativer).toBe(false);
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Opprett inntektsmelding for et sykefravær' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Du vil normalt få et varsel når Nav trenger inntektsmelding.')).toBeInTheDocument();
     expect(fnrInput).toHaveValue(testFnr.GyldigeFraDolly.TestPerson1);
     expect(screen.getAllByRole('radio')).toHaveLength(4);
+  });
+
+  it('beholder valgt utvidet alternativ når listen lukkes', async () => {
+    const user = userEvent.setup();
+    render(<Initiering nyeSelvbestemteAlternativer />);
+
+    await user.click(await screen.findByRole('button', { name: 'Vis flere situasjoner (4)', expanded: false }));
+    const valgtAlternativ = screen.getByRole('radio', {
+      name: 'Arbeidsforholdet rapporteres ikke i Aa-registeret'
+    });
+    await user.click(valgtAlternativ);
+    await user.click(screen.getByRole('button', { name: 'Vis færre situasjoner', expanded: true }));
+
+    expect(screen.getByRole('button', { name: 'Vis flere situasjoner (4)', expanded: false })).toBeInTheDocument();
+    expect(valgtAlternativ).toBeVisible();
+    expect(valgtAlternativ).toBeChecked();
+    expect(screen.getAllByRole('radio')).toHaveLength(8);
   });
 });

@@ -108,6 +108,7 @@ describe('VelgAarsak', () => {
     ];
     const antallHovedalternativer = screen.getAllByRole('radio').length;
     const visFlere = screen.getByRole('button', { name: `Vis flere situasjoner (${alternativer.length})` });
+    expect(visFlere).toHaveAttribute('aria-expanded', 'false');
 
     for (const [label] of alternativer) {
       expect(screen.queryByRole('radio', { name: label })).not.toBeInTheDocument();
@@ -115,6 +116,7 @@ describe('VelgAarsak', () => {
 
     await user.click(visFlere);
 
+    expect(visFlere).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByRole('radio')).toHaveLength(antallHovedalternativer + alternativer.length);
     for (const [label, value] of alternativer) {
       expect(screen.getByRole('radio', { name: label })).toHaveAttribute('value', value);
@@ -131,7 +133,10 @@ describe('VelgAarsak', () => {
     for (const [label] of alternativer) {
       expect(screen.queryByRole('radio', { name: label })).not.toBeInTheDocument();
     }
-    expect(screen.getByRole('button', { name: `Vis flere situasjoner (${alternativer.length})` })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: `Vis flere situasjoner (${alternativer.length})` })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
   });
 
   it('utvider og skjuler situasjoner uten å sende skjemaet', async () => {

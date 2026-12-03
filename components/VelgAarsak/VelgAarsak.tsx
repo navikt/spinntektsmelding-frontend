@@ -159,6 +159,7 @@ export default function VelgAarsak({ legend, name, visNyeAlternativer = false }:
               <Button
                 type='button'
                 variant='tertiary'
+                aria-expanded={visUtvidedeKategorier}
                 onClick={() => setVisUtvidedeKategorier((vis) => !vis)}
                 icon={visUtvidedeKategorier ? <ChevronUpIcon /> : <ChevronDownIcon />}
                 className={lokalStyling.toggleButton}

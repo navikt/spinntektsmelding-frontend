@@ -14,7 +14,7 @@ export const survey = {
         {
           description: 'Svaret brukes bare til å forbedre denne siden og tas ikke med i saksbehandlingen.',
           id: 'sporsmal',
-          maxLength: 1000,
+          maxLength: 400,
           minRows: 4,
           prompt: 'Hvilken situasjon mangler i listen?',
           required: false,
@@ -29,13 +29,11 @@ export const survey = {
 
 export function SurveyIngenPasser() {
   return (
-    // <div className={lokalStyling.surveyIngenPasser}>
     <LumiSurveyInline
       surveyId='ingen-av-situasjonene-passer-mi'
       survey={survey}
-      transport={{ endpoint: '/api/lumi/feedback' }}
+      transport={{ endpoint: '/im-dialog/api/lumi/feedback' }}
       style={{ panelBackground: 'neutral-soft', containerClassName: lokalStyling.surveyIngenPasser }}
     />
-    // </div>
   );
 }
