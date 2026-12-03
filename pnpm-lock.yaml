@@ -195,6 +195,9 @@ importers:
       '@navikt/fnrvalidator':
         specifier: 2.2.1
         version: 2.2.1
+      '@navikt/lumi-survey':
+        specifier: ^2.6.0
+        version: 2.6.0(@navikt/ds-css@8.23.2)(@navikt/ds-react@8.23.2(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@navikt/nav-dekoratoren-moduler':
         specifier: ^4.6.1
         version: 4.6.1(html-react-parser@6.1.10(@types/react@19.2.18)(react@19.3.1))(react@19.3.1)
@@ -1208,6 +1211,14 @@ packages:
 
   '@navikt/fnrvalidator@2.2.1':
     resolution: {integrity: sha512-R6x3MBFC0E/B7oTs+P2jAP+ym7+d6cwSpDsLeMja9IwPpJq3HV/OClFBVWm9fJZPmXfumKRMGy6gqsQPj90ftg==, tarball: https://npm.pkg.github.com/download/@navikt/fnrvalidator/2.2.1/37ed0feb23a7525139ad5512684ff6b0977112c6}
+
+  '@navikt/lumi-survey@2.6.0':
+    resolution: {integrity: sha512-47rfHwianmeaPjgEZEXK1zvI39ufFcFcIZiNVscsnibjjzEFvVy0KBPhf0OfhyxMQF24SuOSlNlj2fKq4odubQ==, tarball: https://npm.pkg.github.com/download/@navikt/lumi-survey/2.6.0/8586c80e14ee292cf7d53854fd59e0deee89ef02}
+    peerDependencies:
+      '@navikt/ds-css': '>=8'
+      '@navikt/ds-react': '>=8'
+      react: '>=18'
+      react-dom: '>=18'
 
   '@navikt/nav-dekoratoren-moduler@4.6.1':
     resolution: {integrity: sha512-R9YWsq/g98/+KrQOAV8+gUshyJFihrvGK2uaAkxea8oYqTET9FReLfuYwgpi9WhSpHShNLcnTsyGk6IY+kTozA==, tarball: https://npm.pkg.github.com/download/@navikt/nav-dekoratoren-moduler/4.6.1/bb2bcb162549fa497e382a71502a92074e7230e7}
@@ -5705,6 +5716,14 @@ snapshots:
   '@navikt/ds-tokens@8.23.2': {}
 
   '@navikt/fnrvalidator@2.2.1': {}
+
+  '@navikt/lumi-survey@2.6.0(@navikt/ds-css@8.23.2)(@navikt/ds-react@8.23.2(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@navikt/aksel-icons': 8.23.2
+      '@navikt/ds-css': 8.23.2
+      '@navikt/ds-react': 8.23.2(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   '@navikt/nav-dekoratoren-moduler@4.6.1(html-react-parser@6.1.10(@types/react@19.2.18)(react@19.3.1))(react@19.3.1)':
     dependencies:

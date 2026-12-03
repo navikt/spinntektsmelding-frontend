@@ -70,6 +70,8 @@ spec:
           namespace: fager
         - application: logging
           namespace: nais-system
+        - application: lumi-api
+          namespace: team-esyfo
   env:
     - name: API_URL
       value: '{{{api-url}}}'
@@ -83,5 +85,11 @@ spec:
       value: '{{{umamiDataDomains}}}'
     - name: UNLEASH_SERVER_API_URL
       value: 'https://helsearbeidsgiver-unleash-api.nav.cloud.nais.io/api'
+    - name: LUMI_API_HOST
+      value: '{{{lumi-api-host}}}'
+    - name: LUMI_AUDIENCE
+      value: '{{{lumi-audience}}}'
+    - name: LUMI_FEEDBACK_PATH
+      value: '{{{lumi-feedback-path}}}'
   envFrom:
     - secret: spinntektsmelding-frontend-unleash-api-token

@@ -9,6 +9,7 @@ import { SelvbestemtTypeConst } from '../../schema/konstanter/selvbestemtType';
 
 import lokalStyling from './VelgAarsak.module.css';
 import { ChevronDownIcon, ChevronUpIcon } from '@navikt/aksel-icons';
+import { SurveyIngenPasser } from '../Initiering/SurveyIngenPasser';
 
 // Wrapper for Radio component to allow ReactNode as description, instead of just string. Greit å huske på om formateringen skulle slutte å fungere som forventet.
 const RadioMedFormatertBeskrivelse = RadioCard as ComponentType<
@@ -154,6 +155,7 @@ export default function VelgAarsak({ legend, name, visNyeAlternativer = false }:
                     {kategori.label}
                   </RadioCard>
                 ))}
+              {field.value === SelvbestemtTypeConst.Annet && <SurveyIngenPasser />}
               <Button
                 type='button'
                 variant='tertiary'
