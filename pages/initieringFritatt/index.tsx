@@ -40,6 +40,10 @@ import ButtonBack from '../../components/Initiering/ButtonBack';
 
 type SkjemaData = z.infer<typeof InitieringSchema>;
 
+const ArbeidsforholdIkkeFunnetSchema = z.object({
+  type: z.literal('NotFound')
+});
+
 const hentFeilmeldingHenting = (
   tilgangerFeil: boolean,
   arbeidsforholdFeil: boolean,
@@ -87,7 +91,7 @@ const InitieringFritatt: NextPage = () => {
 
   const feilmeldinger = formatRHFFeilmeldinger(errors);
 
-  const visFeilmeldingliste = feilmeldinger && feilmeldinger.length > 0;
+  const visFeilmeldingliste = feilmeldinger.length > 0;
 
   const {
     data: tilganger,
@@ -117,11 +121,24 @@ const InitieringFritatt: NextPage = () => {
     sykepengePerioder
   } = useInitieringData(sykmeldt.fnr, orgnr, setError, true);
 
+  const mottatteArbeidsforhold = useMemo(
+    () => EndepunktArbeidsforholdSchema.safeParse(arbeidsforholdData),
+    [arbeidsforholdData]
+  );
+  const arbeidsforholdIkkeFunnet = arbeidsforholdError
+    ? arbeidsforholdError.status === 404
+    : ArbeidsforholdIkkeFunnetSchema.safeParse(arbeidsforholdData).success;
+  const arbeidsforholdFeil =
+    !arbeidsforholdIkkeFunnet &&
+    (arbeidsforholdError || (arbeidsforholdData !== undefined && !mottatteArbeidsforhold.success));
   const visningArbeidsgiverTilganger = useMemo(() => {
+    if (arbeidsforhold.length === 0) {
+      return arbeidsgiverTilganger;
+    }
     const organisasjonsnumre = new Set(arbeidsforhold.map((arbeidsforhold) => arbeidsforhold.orgnrUnderenhet));
     return arbeidsgiverTilganger.filter((tilgang) => organisasjonsnumre.has(tilgang.orgnrUnderenhet));
   }, [arbeidsforhold, arbeidsgiverTilganger]);
-  const grunnlagsFeil = tilgangerError || arbeidsforholdError;
+  const grunnlagsFeil = tilgangerError || arbeidsforholdFeil;
   const arbeidsgivervalgKlart =
     !grunnlagsFeil &&
     !tilgangerLoading &&
@@ -129,7 +146,7 @@ const InitieringFritatt: NextPage = () => {
     !arbeidsforholdLoading &&
     !arbeidsforholdValidating &&
     tilganger !== undefined &&
-    arbeidsforholdData !== undefined;
+    (arbeidsforholdData !== undefined || arbeidsforholdIkkeFunnet);
   const arbeidsgivervalgSynkronisert =
     visningArbeidsgiverTilganger.length !== 1 || orgnr === visningArbeidsgiverTilganger[0].orgnrUnderenhet;
   const valgtArbeidsgiver = visningArbeidsgiverTilganger.find((arbeidsgiver) => arbeidsgiver.orgnrUnderenhet === orgnr);
@@ -144,15 +161,12 @@ const InitieringFritatt: NextPage = () => {
   );
   const feilmeldingHenting = hentFeilmeldingHenting(
     Boolean(tilgangerError),
-    Boolean(arbeidsforholdError),
+    Boolean(arbeidsforholdFeil),
     Boolean(arbeidsgivervalgKlart && valgtArbeidsgiver && soeknaderFeil)
   );
 
   const harArbeidsforhold = Boolean(
     spData && (spData.soeknaderArbeidstaker.length > 0 || spData.forespoersler.length > 0) && arbeidsforholdData
-  );
-  const harSoeknaderEllerForespoersler = Boolean(
-    spError?.status === 404 || (spData?.soeknaderArbeidstaker.length === 0 && spData?.forespoersler.length === 0)
   );
 
   const submitForm: SubmitHandler<Skjema> = (formData: Skjema) => {
@@ -164,8 +178,7 @@ const InitieringFritatt: NextPage = () => {
       logger.warn('Innsending avbrutt: opplysninger er ikke ferdig hentet');
       return;
     }
-    const mottatteArbeidsforhold = EndepunktArbeidsforholdSchema.safeParse(arbeidsforholdData);
-    if (!mottatteArbeidsforhold.success && harArbeidsforhold) {
+    if (!mottatteArbeidsforhold.success && !arbeidsforholdIkkeFunnet) {
       logger.info(
         `Validering av innsendte skjemadata feilet: ${JSON.stringify(
           mottatteArbeidsforhold.error.issues ?? 'Ingen issues funnet'
@@ -175,7 +188,7 @@ const InitieringFritatt: NextPage = () => {
     }
     handleValidData(
       formData,
-      mottatteArbeidsforhold?.data ?? { fulltNavn: 'Ukjent navn', underenheter: [] },
+      mottatteArbeidsforhold.data ?? { fulltNavn: 'Ukjent navn', underenheter: [] },
       spData?.soeknaderArbeidstaker
     );
   };
@@ -367,37 +380,33 @@ const InitieringFritatt: NextPage = () => {
             </div>
           )}
           {arbeidsgivervalgKlart && valgtArbeidsgiver && !skjemaKlart && !soeknaderFeil && <Loading />}
-          {skjemaKlart && (harArbeidsforhold || harSoeknaderEllerForespoersler) && (
+          {skjemaKlart && harArbeidsforhold && (
             <>
-              {harArbeidsforhold && (
-                <>
-                  <LocalAlert status='warning'>
-                    <LocalAlert.Header>
-                      <LocalAlert.Title>Vi fant sykepengesøknader for disse periodene.</LocalAlert.Title>
-                    </LocalAlert.Header>
-                    <LocalAlert.Content>
-                      Vi fant sykepengesøknader for disse periodene. Velg perioden du ønsker å sende inntektsmelding
-                      for. Hvis ingen av periodene stemmer med inntektsmeldingen du ønsker å sende velger du &quot;Send
-                      inntektsmelding for annen periode&quot;.
-                    </LocalAlert.Content>
-                  </LocalAlert>
+              <LocalAlert status='warning'>
+                <LocalAlert.Header>
+                  <LocalAlert.Title>Vi fant sykepengesøknader for disse periodene.</LocalAlert.Title>
+                </LocalAlert.Header>
+                <LocalAlert.Content>
+                  Vi fant sykepengesøknader for disse periodene. Velg perioden du ønsker å sende inntektsmelding for.
+                  Hvis ingen av periodene stemmer med inntektsmeldingen du ønsker å sende velger du &quot;Send
+                  inntektsmelding for annen periode&quot;.
+                </LocalAlert.Content>
+              </LocalAlert>
 
-                  <InitieringPeriodevelger
-                    forespoersler={forespoersler}
-                    perioder={sykepengePerioder}
-                    visUtenKobling={visUtenKobling}
-                  />
-                  <InitieringRefusjon
-                    perioder={sykepengePerioder}
-                    forespoersler={forespoersler}
-                    organisasjonsnummer={organisasjonsnummer}
-                    arbeidsforhold={arbeidsforhold}
-                    fulltNavn={fulltNavn}
-                    fnr={sykmeldt.fnr}
-                    legend='Skal du endre refusjon for den ansatte?'
-                  />
-                </>
-              )}
+              <InitieringPeriodevelger
+                forespoersler={forespoersler}
+                perioder={sykepengePerioder}
+                visUtenKobling={visUtenKobling}
+              />
+              <InitieringRefusjon
+                perioder={sykepengePerioder}
+                forespoersler={forespoersler}
+                organisasjonsnummer={organisasjonsnummer}
+                arbeidsforhold={arbeidsforhold}
+                fulltNavn={fulltNavn}
+                fnr={sykmeldt.fnr}
+                legend='Skal du endre refusjon for den ansatte?'
+              />
             </>
           )}
           <div className={lokalStyling.knapperad}>

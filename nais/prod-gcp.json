@@ -8,5 +8,8 @@
   "api-basepath": "/im-dialog-api",
   "analytics-enabled": true,
   "umamiWebsiteId": "4c9f8264-9a4d-465d-9023-77646166f083",
-  "umamiDataDomains": ["arbeidsgiver.nav.no"]
+  "umamiDataDomains": ["arbeidsgiver.nav.no"],
+  "lumi-api-host": "http://lumi-api.team-esyfo",
+  "lumi-audience": "prod-gcp:team-esyfo:lumi-api",
+  "lumi-feedback-path": "/api/tokenx/v1/feedback"
 }

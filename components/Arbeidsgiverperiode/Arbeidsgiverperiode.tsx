@@ -362,7 +362,7 @@ export default function Arbeidsgiverperiode({
       {skalViseArbeidsgiverperiode && (
         <>
           <BodyLong>
-            Vi trenger ikke informasjon om arbeidsgiverperioden for denne sykmeldingen. Sykemeldingen er en forlengelse
+            Vi trenger ikke informasjon om arbeidsgiverperioden for denne sykmeldingen. Sykmeldingen er en forlengelse
             av en tidligere sykeperiode. Hvis du mener dette er feil og at det skal være arbeidsgiverperiode kan du
             endre dette.
           </BodyLong>

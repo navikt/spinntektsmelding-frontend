@@ -16,5 +16,8 @@
     "arbeidsgiver.intern.dev.nav.no",
     "arbeidsgiver.ansatt.dev.nav.no",
     "arbeidsgiver.ekstern.dev.nav.no"
-  ]
+  ],
+  "lumi-api-host": "http://lumi-api.team-esyfo",
+  "lumi-audience": "dev-gcp:team-esyfo:lumi-api",
+  "lumi-feedback-path": "/api/tokenx/v1/feedback"
 }

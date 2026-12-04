@@ -810,7 +810,7 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
               <>
                 <Heading3 unPadded>Arbeidsgiverperiode</Heading3>
                 <BodyLong>
-                  Vi trenger ikke informasjon om arbeidsgiverperioden for denne sykmeldingen. Sykemeldingen er en
+                  Vi trenger ikke informasjon om arbeidsgiverperioden for denne sykmeldingen. Sykmeldingen er en
                   forlengelse av en tidligere sykefraværsperiode. Hvis du mener at det skal være arbeidsgiverperiode kan
                   du endre dette.
                 </BodyLong>
