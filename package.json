@@ -3,6 +3,9 @@
   "version": "0.5.46",
   "private": true,
   "packageManager": "pnpm@12.9.1+sha512.06b055fff5cd20dc12781de173ced3310ce0951bf2ec620211a16045d5444d5c93a663210764ef29a653a610459ba0368f0e74f84d80c54723cf95aae7bc0d6d",
+  "browserslist": [
+    "extends @navikt/browserslist-config-public"
+  ],
   "scripts": {
     "agents:check": "node scripts/update-agents.mjs check",
     "agents:update": "node scripts/update-agents.mjs update",
@@ -53,6 +56,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@eslint/eslintrc": "^3.3.7",
     "@navikt/aksel": "^8.23.2",
+    "@navikt/browserslist-config-public": "^1.0.1",
     "@next/bundle-analyzer": "^16.4.6",
     "@playwright/test": "^1.65.1",
     "@testing-library/dom": "10.4.2",
