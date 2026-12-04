@@ -91,7 +91,7 @@ const InitieringFritatt: NextPage = () => {
 
   const feilmeldinger = formatRHFFeilmeldinger(errors);
 
-  const visFeilmeldingliste = feilmeldinger && feilmeldinger.length > 0;
+  const visFeilmeldingliste = feilmeldinger.length > 0;
 
   const {
     data: tilganger,
@@ -168,9 +168,6 @@ const InitieringFritatt: NextPage = () => {
   const harArbeidsforhold = Boolean(
     spData && (spData.soeknaderArbeidstaker.length > 0 || spData.forespoersler.length > 0) && arbeidsforholdData
   );
-  const harSoeknaderEllerForespoersler = Boolean(
-    spError?.status === 404 || (spData?.soeknaderArbeidstaker.length === 0 && spData?.forespoersler.length === 0)
-  );
 
   const submitForm: SubmitHandler<Skjema> = (formData: Skjema) => {
     if (!tilganger) {
@@ -191,7 +188,7 @@ const InitieringFritatt: NextPage = () => {
     }
     handleValidData(
       formData,
-      mottatteArbeidsforhold?.data ?? { fulltNavn: 'Ukjent navn', underenheter: [] },
+      mottatteArbeidsforhold.data ?? { fulltNavn: 'Ukjent navn', underenheter: [] },
       spData?.soeknaderArbeidstaker
     );
   };
@@ -383,37 +380,33 @@ const InitieringFritatt: NextPage = () => {
             </div>
           )}
           {arbeidsgivervalgKlart && valgtArbeidsgiver && !skjemaKlart && !soeknaderFeil && <Loading />}
-          {skjemaKlart && (harArbeidsforhold || harSoeknaderEllerForespoersler) && (
+          {skjemaKlart && harArbeidsforhold && (
             <>
-              {harArbeidsforhold && (
-                <>
-                  <LocalAlert status='warning'>
-                    <LocalAlert.Header>
-                      <LocalAlert.Title>Vi fant sykepengesøknader for disse periodene.</LocalAlert.Title>
-                    </LocalAlert.Header>
-                    <LocalAlert.Content>
-                      Vi fant sykepengesøknader for disse periodene. Velg perioden du ønsker å sende inntektsmelding
-                      for. Hvis ingen av periodene stemmer med inntektsmeldingen du ønsker å sende velger du &quot;Send
-                      inntektsmelding for annen periode&quot;.
-                    </LocalAlert.Content>
-                  </LocalAlert>
+              <LocalAlert status='warning'>
+                <LocalAlert.Header>
+                  <LocalAlert.Title>Vi fant sykepengesøknader for disse periodene.</LocalAlert.Title>
+                </LocalAlert.Header>
+                <LocalAlert.Content>
+                  Vi fant sykepengesøknader for disse periodene. Velg perioden du ønsker å sende inntektsmelding for.
+                  Hvis ingen av periodene stemmer med inntektsmeldingen du ønsker å sende velger du &quot;Send
+                  inntektsmelding for annen periode&quot;.
+                </LocalAlert.Content>
+              </LocalAlert>
 
-                  <InitieringPeriodevelger
-                    forespoersler={forespoersler}
-                    perioder={sykepengePerioder}
-                    visUtenKobling={visUtenKobling}
-                  />
-                  <InitieringRefusjon
-                    perioder={sykepengePerioder}
-                    forespoersler={forespoersler}
-                    organisasjonsnummer={organisasjonsnummer}
-                    arbeidsforhold={arbeidsforhold}
-                    fulltNavn={fulltNavn}
-                    fnr={sykmeldt.fnr}
-                    legend='Skal du endre refusjon for den ansatte?'
-                  />
-                </>
-              )}
+              <InitieringPeriodevelger
+                forespoersler={forespoersler}
+                perioder={sykepengePerioder}
+                visUtenKobling={visUtenKobling}
+              />
+              <InitieringRefusjon
+                perioder={sykepengePerioder}
+                forespoersler={forespoersler}
+                organisasjonsnummer={organisasjonsnummer}
+                arbeidsforhold={arbeidsforhold}
+                fulltNavn={fulltNavn}
+                fnr={sykmeldt.fnr}
+                legend='Skal du endre refusjon for den ansatte?'
+              />
             </>
           )}
           <div className={lokalStyling.knapperad}>
