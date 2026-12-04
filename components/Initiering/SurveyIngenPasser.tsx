@@ -1,10 +1,8 @@
-// Krever @navikt/lumi-survey 2.6.0 eller nyere.
 import { LumiSurveyInline } from '@navikt/lumi-survey/client';
-// import { survey } from "./survey";
 import lokalStyling from './SurveyIngenPasser.module.css';
 import type { SurveyDocumentV1 } from '@navikt/lumi-survey';
 
-export const survey = {
+const survey = {
   authoringSchemaVersion: 1,
   pages: [
     {
