@@ -37,6 +37,7 @@ const nextConfig = {
     ];
   },
   poweredByHeader: false,
+  devIndicators: false,
   reactStrictMode: true,
   output: 'standalone',
   // pino (and the @navikt loggers built on it) must stay external so they are
