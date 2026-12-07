@@ -524,7 +524,7 @@ describe('Home Page', () => {
 
     expect(
       screen.getByText(
-        'Vi trenger ikke informasjon om arbeidsgiverperioden for denne sykmeldingen. Sykemeldingen er en forlengelse av en tidligere sykefraværsperiode. Hvis du mener at det skal være arbeidsgiverperiode kan du endre dette.'
+        'Vi trenger ikke informasjon om arbeidsgiverperioden for denne sykmeldingen. Sykmeldingen er en forlengelse av en tidligere sykefraværsperiode. Hvis du mener at det skal være arbeidsgiverperiode kan du endre dette.'
       )
     ).toBeInTheDocument();
     expect(screen.getByText('Endre')).toBeInTheDocument();

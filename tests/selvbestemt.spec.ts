@@ -80,6 +80,9 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
   test.describe.configure({ mode: 'serial' });
 
   test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      window.sessionStorage.setItem('im-dialog:selvbestemt-alternativer:v1', 'false');
+    });
     // stub logger
     await page.route('*/**/api/logger', (r) => r.fulfill({ status: 200, contentType: 'text/plain', body: 'OK' }));
     // stub innsending
@@ -111,7 +114,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     const formPage = new FormPage(page);
     // select fødselsnummer and next
     await page.getByLabel('Ansattes fødselsnummer').fill('25087327879');
-    await formPage.checkRadioButton('Årsak til at du vil opprette inntektsmelding.', 'Annen årsak');
+    await formPage.checkRadioButton('Årsak til at du vil opprette inntektsmelding', 'Annen årsak');
 
     await formPage.clickButton('Neste');
     await page.waitForURL('**/im-dialog/initieringAnnet');
@@ -215,7 +218,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     // fill personnummer and next
     const formPage = new FormPage(page);
     await page.getByLabel('Ansattes fødselsnummer').fill('25087327879');
-    await formPage.checkRadioButton('Årsak til at du vil opprette inntektsmelding.', 'Annen årsak');
+    await formPage.checkRadioButton('Årsak til at du vil opprette inntektsmelding', 'Annen årsak');
     await page.getByRole('button', { name: 'Neste' }).click();
 
     await page.waitForURL('**/initieringAnnet');
@@ -295,7 +298,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     // fill personnummer and next
     const formPage = new FormPage(page);
     await page.getByLabel('Ansattes fødselsnummer').fill('25087327879');
-    await formPage.checkRadioButton('Årsak til at du vil opprette inntektsmelding.', 'Fisker med hyre');
+    await formPage.checkRadioButton('Årsak til at du vil opprette inntektsmelding', 'Fisker med hyre');
     await page.getByRole('button', { name: 'Neste' }).click();
 
     await page.waitForURL('**/initieringFiskere');
@@ -400,7 +403,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     const formPage = new FormPage(page);
     await page.getByLabel('Ansattes fødselsnummer').fill('25087327879');
     await formPage.checkRadioButton(
-      'Årsak til at du vil opprette inntektsmelding.',
+      'Årsak til at du vil opprette inntektsmelding',
       'Ansatte som ikke er registrert i Aa-registeret, eller ikke kan sende digital søknad om sykepenger'
     );
     await page.getByRole('button', { name: 'Neste' }).click();
@@ -495,7 +498,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     const formPage = new FormPage(page);
     await page.getByLabel('Ansattes fødselsnummer').fill('10107400090');
     await formPage.checkRadioButton(
-      'Årsak til at du vil opprette inntektsmelding.',
+      'Årsak til at du vil opprette inntektsmelding',
       'Ansatte som ikke er registrert i Aa-registeret, eller ikke kan sende digital søknad om sykepenger'
     );
     await page.getByRole('button', { name: 'Neste' }).click();
@@ -602,7 +605,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     const formPage = new FormPage(page);
     await page.getByLabel('Ansattes fødselsnummer').fill('10107400090');
     await formPage.checkRadioButton(
-      'Årsak til at du vil opprette inntektsmelding.',
+      'Årsak til at du vil opprette inntektsmelding',
       'Ansatte som ikke er registrert i Aa-registeret, eller ikke kan sende digital søknad om sykepenger'
     );
     await page.getByRole('button', { name: 'Neste' }).click();
@@ -694,7 +697,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     const formPage = new FormPage(page);
     // select fødselsnummer and next
     await page.getByLabel('Ansattes fødselsnummer').fill('25087327879');
-    await formPage.checkRadioButton('Årsak til at du vil opprette inntektsmelding.', 'Annen årsak');
+    await formPage.checkRadioButton('Årsak til at du vil opprette inntektsmelding', 'Annen årsak');
 
     await formPage.clickButton('Neste');
     await page.waitForURL('**/im-dialog/initieringAnnet');

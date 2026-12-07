@@ -1,5 +1,6 @@
 import '../styles/globals.css';
 import '@navikt/ds-css';
+// import '@navikt/lumi-survey/styles.css';
 import '../styles/bedriftsmeny.css';
 import type { AppProps } from 'next/app';
 import { enableMapSet } from 'immer';
@@ -32,13 +33,17 @@ function App({ Component, pageProps }: AppProps) {
   const faroInitialized = useRef(false);
 
   useEffect(() => {
-    if (faroInitialized.current) return;
-    faroInitialized.current = true;
+    const initFaro = async () => {
+      if (faroInitialized.current) return;
+      faroInitialized.current = true;
 
-    import('../utils/faro').then((module) => {
-      faroModule = module;
-      module.initInstrumentation();
-    });
+      await import('../utils/faro').then((module) => {
+        faroModule = module;
+        module.initInstrumentation();
+      });
+    };
+
+    void initFaro();
   }, []);
 
   return <Component {...pageProps} />;

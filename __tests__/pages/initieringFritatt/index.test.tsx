@@ -618,18 +618,82 @@ describe('InitieringFritatt page', () => {
     expect(mockedRouter.push).not.toHaveBeenCalled();
   });
 
-  it('shows a completed empty state when the employee has no units', () => {
-    const mockData = {
-      fulltNavn: 'Ukjent navn',
-      fnr: testFnr.GyldigeFraDolly.TestPerson1,
-      underenheter: []
-    };
-    (useArbeidsforhold as unknown as Mock).mockReturnValue({ data: mockData, error: undefined });
+  it.each([
+    { data: { fulltNavn: 'Testperson', underenheter: [] }, error: undefined, fulltNavn: 'Testperson' },
+    { data: { type: 'NotFound', error: 'Fant ingen arbeidsforhold.' }, error: undefined, fulltNavn: 'Ukjent navn' },
+    { data: undefined, error: { status: 404 }, fulltNavn: 'Ukjent navn' }
+  ])('allows selecting an accessible employer without employment: %j', async ({ data, error, fulltNavn }) => {
+    vi.mocked(useArbeidsforhold).mockReturnValue({ ...arbeidsforholdSvar, data, error });
+    vi.mocked(useSykepengesoeknader).mockReturnValue(tommeSoeknaderSvar);
+    const user = userEvent.setup();
     render(<InitieringFritatt />);
-    expect(screen.getByText('Ingen tilgjengelige arbeidsgivere for den ansatte.')).toBeInTheDocument();
+
+    expect(screen.queryByText('Ingen tilgjengelige arbeidsgivere for den ansatte.')).not.toBeInTheDocument();
     expect(screen.queryByTitle('Laster arbeidsforhold...')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Neste' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('combobox', { name: /Hvilken underenhet/ }));
+    await user.click(
+      await screen.findByRole('option', {
+        name: `Orgnr. ${testOrganisasjoner[0].organizationNumber} - Child Org`
+      })
+    );
+    await user.click(await screen.findByRole('button', { name: 'Neste' }));
+
+    await waitFor(() => expect(mockedRouter.push).toHaveBeenCalledWith('/unntattAaRegisteret'));
+    expect(fakeStore.initPerson).toHaveBeenCalledWith(
+      fulltNavn,
+      testFnr.GyldigeFraDolly.TestPerson1,
+      testOrganisasjoner[0].organizationNumber,
+      'Child Org'
+    );
+    expect(fakeStore.setSelvbestemtType).toHaveBeenCalledWith('UtenArbeidsforhold');
+  });
+
+  it('automatically selects the sole accessible employer without employment', async () => {
+    vi.mocked(useArbeidsforhold).mockReturnValue({
+      ...arbeidsforholdSvar,
+      data: { fulltNavn: 'Testperson', underenheter: [] }
+    });
+    vi.mocked(useMineTilganger).mockReturnValue({
+      ...tilgangerSvar,
+      data: [{ ...tilgangerSvar.data[0], underenheter: [tilgangerSvar.data[0].underenheter[0]] }]
+    });
+    vi.mocked(useSykepengesoeknader).mockReturnValue({
+      ...tommeSoeknaderSvar,
+      data: undefined,
+      error: { status: 404 }
+    });
+    const user = userEvent.setup();
+    render(<InitieringFritatt />);
+
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Neste' }));
+
+    await waitFor(() => expect(mockedRouter.push).toHaveBeenCalledWith('/unntattAaRegisteret'));
+    expect(fakeStore.initPerson).toHaveBeenCalledWith(
+      'Testperson',
+      testFnr.GyldigeFraDolly.TestPerson1,
+      testOrganisasjoner[0].organizationNumber,
+      'Child Org'
+    );
+  });
+
+  it.each([
+    { data: { type: 'ServerError', error: 'Uventet feil' }, error: undefined },
+    { data: { type: 'NotFound', error: 'Fant ingen arbeidsforhold.' }, error: { status: 500 } }
+  ])('blocks submission on unexpected employment responses or fetch errors: %j', ({ data, error }) => {
+    vi.mocked(useArbeidsforhold).mockReturnValue({
+      ...arbeidsforholdSvar,
+      data,
+      error
+    });
+    vi.mocked(useSykepengesoeknader).mockReturnValue(tommeSoeknaderSvar);
+    render(<InitieringFritatt />);
+
+    expect(screen.getByText('Kunne ikke hente arbeidsforhold. Prøv igjen senere.')).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Neste' })).not.toBeInTheDocument();
+    expect(mockedRouter.push).not.toHaveBeenCalled();
   });
 
   it('shows a completed empty state when the access list is empty', () => {
@@ -649,12 +713,12 @@ describe('InitieringFritatt page', () => {
     expect(screen.queryByRole('button', { name: 'Neste' })).not.toBeInTheDocument();
   });
 
-  it.each([
-    { underenheter: [] },
-    { underenheter: [{ orgnrUnderenhet: '315609267', virksomhetsnavn: 'Organisation without access' }] }
-  ])('blocks submission when no employment matches the access list: %j', async ({ underenheter }) => {
+  it('blocks submission when registered employment does not match the access list', () => {
     vi.mocked(useArbeidsforhold).mockReturnValue({
-      data: { fulltNavn: 'Ukjent navn', underenheter },
+      data: {
+        fulltNavn: 'Ukjent navn',
+        underenheter: [{ orgnrUnderenhet: '315609267', virksomhetsnavn: 'Organisation without access' }]
+      },
       error: undefined,
       isLoading: false,
       isValidating: false,

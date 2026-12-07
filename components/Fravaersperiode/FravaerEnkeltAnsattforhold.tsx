@@ -27,7 +27,7 @@ export default function FravaerEnkeltAnsattforhold({
   skjemastatus,
   setIsDirtyForm
 }: Readonly<FravaerEnkeltAnsattforholdProps>) {
-  const [requestEndreSykemelding, setRequestEndreSykemelding] = useState<boolean>(false);
+  const [requestEndreSykmelding, setRequestEndreSykmelding] = useState<boolean>(false);
   const slettFravaersperiode = useBoundStore((state) => state.slettFravaersperiode);
   const leggTilFravaersperiode = useBoundStore((state) => state.leggTilFravaersperiode);
   const tilbakestillFravaersperiode = useBoundStore((state) => state.tilbakestillFravaersperiode);
@@ -49,14 +49,14 @@ export default function FravaerEnkeltAnsattforhold({
   const clickEndreFravaersperiodeHandler = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     setIsDirtyForm(true);
-    setRequestEndreSykemelding(!requestEndreSykemelding);
+    setRequestEndreSykmelding(!requestEndreSykmelding);
   };
 
   const harUfullstendigePerioder = fravaerPerioder?.some((perioder) => !perioder.fom || !perioder.tom) ?? false;
   const erArbeidtakerUtenforAAregisteret =
     selvbestemtType === SelvbestemtTypeConst.UtenArbeidsforhold || selvbestemtType === SelvbestemtTypeConst.Fisker;
 
-  const endreSykemelding = harUfullstendigePerioder || erArbeidtakerUtenforAAregisteret || requestEndreSykemelding;
+  const endreSykmelding = harUfullstendigePerioder || erArbeidtakerUtenforAAregisteret || requestEndreSykmelding;
 
   const sortertePerioder = fravaerPerioder
     ? [...fravaerPerioder].sort((a, b) => {
@@ -70,7 +70,7 @@ export default function FravaerEnkeltAnsattforhold({
     <>
       {sortertePerioder?.map((periode, periodeIndex) => (
         <div className={lokalStyling.periodewrapper} key={periode.id}>
-          {!endreSykemelding && (
+          {!endreSykmelding && (
             <>
               <div className={lokalStyling.datepickerEscape}>
                 <TextLabel data-cy={`sykmelding-${periodeIndex}-fra`}>Fra</TextLabel>
@@ -82,7 +82,7 @@ export default function FravaerEnkeltAnsattforhold({
               </div>
             </>
           )}
-          {endreSykemelding && (
+          {endreSykmelding && (
             <Periodevelger
               fomTekst='Fra'
               fomID={ensureValidHtmlId(`sykmeldingsperioder.${periodeIndex}.fom`)}
@@ -105,10 +105,10 @@ export default function FravaerEnkeltAnsattforhold({
         <Feilmelding id='sykmeldingsperioder'>{feilmeldinger.sykmeldingsperioder}</Feilmelding>
       )}
 
-      {skjemastatus !== SkjemaStatus.SELVBESTEMT && endreSykemelding && (
+      {skjemastatus !== SkjemaStatus.SELVBESTEMT && endreSykmelding && (
         <ButtonEndre onClick={(event) => clickEndreFravaersperiodeHandler(event)} />
       )}
-      {endreSykemelding && (
+      {endreSykmelding && (
         <div className={styles.endresykemeldingknapper}>
           <Button
             variant='secondary'

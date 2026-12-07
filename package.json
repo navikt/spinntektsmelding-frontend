@@ -30,6 +30,7 @@
     "@navikt/ds-css": "^8.24.0",
     "@navikt/ds-react": "^8.24.0",
     "@navikt/fnrvalidator": "2.2.1",
+    "@navikt/lumi-survey": "^2.6.0",
     "@navikt/nav-dekoratoren-moduler": "^4.6.1",
     "@navikt/next-logger": "5.0.2",
     "@navikt/oasis": "^4.2.3",
@@ -46,6 +47,7 @@
     "react-dom": "19.3.1",
     "react-hook-form": "7.92.0",
     "swr": "2.5.1",
+    "unleash-client": "6.12.2",
     "use-sync-external-store": "1.7.0",
     "zod": "4.6.7",
     "zustand": "5.1.0"

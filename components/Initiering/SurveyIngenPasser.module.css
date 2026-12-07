@@ -1,0 +1,7 @@
+.surveyIngenPasser {
+  margin: 0 0 0 2rem;
+}
+
+.surveyIngenPasser ~ .button {
+  background-color: var(--ax-bg-neutral-soft);
+}
