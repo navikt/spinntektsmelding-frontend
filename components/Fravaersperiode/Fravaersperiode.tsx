@@ -9,9 +9,15 @@ interface FravaersperiodeProps {
   lasterData?: boolean;
   setIsDirtyForm: (dirty: boolean) => void;
   skjemastatus?: SkjemaStatus;
+  onFravaersperiodeEndret?: () => void;
 }
 
-export default function Fravaersperiode({ lasterData, skjemastatus, setIsDirtyForm }: Readonly<FravaersperiodeProps>) {
+export default function Fravaersperiode({
+  lasterData,
+  skjemastatus,
+  setIsDirtyForm,
+  onFravaersperiodeEndret
+}: Readonly<FravaersperiodeProps>) {
   const fravaerPerioder = useBoundStore((state) => state.sykmeldingsperioder);
   const leggTilFravaersperiode = useBoundStore((state) => state.leggTilFravaersperiode);
 
@@ -32,6 +38,7 @@ export default function Fravaersperiode({ lasterData, skjemastatus, setIsDirtyFo
           fravaerPerioder={fravaerPerioder}
           skjemastatus={skjemastatus}
           setIsDirtyForm={setIsDirtyForm}
+          onFravaersperiodeEndret={onFravaersperiodeEndret}
         />
       )}
     </>

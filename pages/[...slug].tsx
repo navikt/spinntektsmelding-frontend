@@ -61,6 +61,8 @@ import { Ansettelsesforhold } from '../schema/AnsettelsesforholdSchema';
 import fetchArbeidsforhold from '../utils/fetchArbeidsforhold';
 import { safeTeamLogger } from '../utils/safeTeamLogger';
 import { useShallow } from 'zustand/react/shallow';
+import { tilDatoperioder, tilSkjemaperioder } from '../utils/arbeidsgiverperioder';
+import finnArbeidsgiverperiode from '../utils/finnArbeidsgiverperiode';
 
 const RequestStatus = {
   fulfilled: 'fulfilled',
@@ -243,7 +245,7 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
   const [skjemastatus, inngangFraKvittering] = useBoundStore(
     useShallow((state) => [state.skjemastatus, state.inngangFraKvittering])
   );
-  const arbeidsgiverperioder = useBoundStore((state) => state.arbeidsgiverperioder);
+  const opprinneligeArbeidsgiverperioder = useBoundStore((state) => state.arbeidsgiverperioder);
   const arbeidsgiverperiodeKort = useBoundStore((state) => state.arbeidsgiverperiodeKort);
   const setPaakrevdeOpplysninger = useBoundStore((state) => state.setPaakrevdeOpplysninger);
   const begrensetForespoersel = useBoundStore((state) => state.begrensetForespoersel);
@@ -281,7 +283,8 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
     ])
   );
 
-  const storeInitialized = useRef(false);
+  const storeInitialized = useRef<string | undefined>(undefined);
+  const behandlingsperioderInitialized = useRef<string | undefined>(undefined);
   const agpValuesInitialized = useRef(false);
 
   const initState = useStateInit();
@@ -321,8 +324,14 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
   const skalValidereFaisu = harFlereArbeidsforhold;
 
   const methods = useForm<z.input<typeof HovedskjemaSchema>, unknown, Skjema>({
-    resolver: zodResolver(createHovedskjemaSchema(skalValidereFaisu)),
+    resolver: zodResolver(
+      createHovedskjemaSchema(
+        skalValidereFaisu,
+        (skalViseArbeidsgiverperiode || behandlingsdagerInnsending) && !arbeidsgiverperiodeDisabled
+      )
+    ),
     defaultValues: {
+      bekreft_opplysninger: false,
       inntekt: {
         beloep: bruttoinntekt.bruttoInntekt,
         endringAarsaker: [],
@@ -340,6 +349,7 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
       fullLonn: undefined,
       opplysningstyper: Array.from(new Set(opplysningstyper)),
       agp: {
+        perioder: behandlingsdagerInnsending ? [] : tilSkjemaperioder(opprinneligeArbeidsgiverperioder),
         redusertLoennIAgp: null,
         erBehandlingsdager: behandlingsdagerInnsending
       }
@@ -351,10 +361,14 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
     setValue,
     getValues,
     clearErrors,
+    resetField,
+    getFieldState,
     control,
     handleSubmit,
     formState: { errors, isDirty, dirtyFields }
   } = methods;
+  const skjemaperioder = useWatch({ control, name: 'agp.perioder' });
+  const arbeidsgiverperioder = useMemo(() => tilDatoperioder(skjemaperioder), [skjemaperioder]);
 
   const memoErrors = useMemo(() => transformErrors(errors), [errors]);
 
@@ -368,14 +382,20 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
   }, [removeQueryParam, router.query.endre, router.query.agi]);
 
   const onForespurtInit = useEffectEvent(() => {
-    if (dataFraBackend && forespurt && !storeInitialized.current) {
-      if (forespurt !== null) {
-        initState(forespurt);
-      }
-
+    if (storeInitialized.current === slug) return;
+    register('agp.perioder');
+    if (dataFraBackend && !forespurt) return;
+    agpValuesInitialized.current = false;
+    if (dataFraBackend && forespurt) {
+      initState(forespurt);
+      resetField('agp.perioder', {
+        defaultValue: tilSkjemaperioder(useBoundStore.getState().arbeidsgiverperioder)
+      });
       removeQueryParam('fromSubmit');
-      storeInitialized.current = true;
+    } else if (!behandlingsdagerInnsending) {
+      resetField('agp.perioder', { defaultValue: tilSkjemaperioder(opprinneligeArbeidsgiverperioder) });
     }
+    storeInitialized.current = slug;
   });
 
   const {
@@ -407,7 +427,38 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
 
   useEffect(() => {
     onForespurtInit();
-  }, []);
+  }, [slug, forespurt, dataFraBackend]);
+
+  const initialiserBehandlingsperioder = useEffectEvent(() => {
+    if (!behandlingsdagerInnsending || behandlingsperioderInitialized.current === slug || !behandlingsdager?.length)
+      return;
+    behandlingsperioderInitialized.current = slug;
+    if (getFieldState('agp.perioder').isDirty) return;
+    const foms = tilSkjemaperioder(opprinneligeArbeidsgiverperioder).map((periode) => periode.fom);
+    resetField('agp.perioder', {
+      defaultValue: behandlingsdager
+        .filter((dag) => foms.includes(dag))
+        .sort()
+        .map((dag) => ({ fom: dag, tom: dag }))
+    });
+  });
+  useEffect(() => {
+    initialiserBehandlingsperioder();
+  }, [behandlingsdager, behandlingsdagerInnsending, slug]);
+
+  const onFravaersperiodeEndret = () => {
+    const state = useBoundStore.getState();
+    const fravaer = finnFravaersperioder(state.sykmeldingsperioder, state.egenmeldingsperioder).filter(
+      (periode) => periode.fom && periode.tom
+    );
+    if (fravaer.length === 0) return;
+    const perioder = arbeidsgiverperiodeDisabled ? [] : finnArbeidsgiverperiode(fravaer);
+    setValue('agp.perioder', tilSkjemaperioder(perioder), {
+      shouldDirty: true,
+      shouldValidate: methods.formState.isSubmitted
+    });
+    state.rekalkulerInntektFraArbeidsgiverperioder(perioder);
+  };
 
   const onSetValue = useEffectEvent((...args: Parameters<typeof setValue>) => {
     setValue(...args);
@@ -779,7 +830,12 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
           >
             <Person />
             <Skillelinje />
-            <Fravaersperiode lasterData={lasterData} setIsDirtyForm={setIsDirtyForm} skjemastatus={skjemastatus} />
+            <Fravaersperiode
+              lasterData={lasterData}
+              setIsDirtyForm={setIsDirtyForm}
+              skjemastatus={skjemastatus}
+              onFravaersperiodeEndret={onFravaersperiodeEndret}
+            />
             <Skillelinje />
             {(skalViseArbeidsgiverperiode || skalViseEgenmelding) && !behandlingsdagerInnsending && (
               <>
@@ -791,17 +847,17 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
                 <Skillelinje />
               </>
             )}
-            {behandlingsdagerInnsending && (
-              <Behandlingsdager behandlingsdager={behandlingsdager} arbeidsgiverperioder={arbeidsgiverperioder} />
-            )}
+            {behandlingsdagerInnsending && <Behandlingsdager behandlingsdager={behandlingsdager} />}
             {skalViseArbeidsgiverperiode && !behandlingsdagerInnsending && (
               <Arbeidsgiverperiode
-                arbeidsgiverperioder={arbeidsgiverperioder}
+                arbeidsgiverperioder={opprinneligeArbeidsgiverperioder}
                 setIsDirtyForm={setIsDirtyForm}
                 skjemastatus={skjemastatus}
                 skalViseArbeidsgiverperiode={overstyrSkalViseAgp}
                 onTilbakestillArbeidsgiverperiode={() => {
                   setOverstyrSkalViseAgp(false);
+                  setValue('opplysningstyper', opplysningstyper);
+                  clearErrors('agp.perioder');
                 }}
                 skalViseEgenmelding={skalViseEgenmelding}
               />
@@ -820,6 +876,10 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
                   onClick={() => {
                     setArbeidsgiverperiodeDisabled(false);
                     setOverstyrSkalViseAgp(true);
+                    setValue(
+                      'opplysningstyper',
+                      Array.from(new Set([...opplysningstyper, forespoerselType.arbeidsgiverperiode]))
+                    );
                   }}
                 >
                   Endre

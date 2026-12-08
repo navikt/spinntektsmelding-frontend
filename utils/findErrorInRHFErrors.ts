@@ -17,5 +17,11 @@ export default function findErrorInRHFErrors(name: string, errors: Record<string
   if (typeof error === 'object' && error !== null && 'message' in error) {
     return typeof error.message === 'string' ? error.message : undefined;
   }
+  if (typeof error === 'object' && error !== null && 'root' in error) {
+    const root = error.root;
+    if (typeof root === 'object' && root !== null && 'message' in root) {
+      return typeof root.message === 'string' ? root.message : undefined;
+    }
+  }
   return typeof error === 'string' ? error : undefined;
 }

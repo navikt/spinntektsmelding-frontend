@@ -1,17 +1,46 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import userEvent from '@testing-library/user-event';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useEffect } from 'react';
+import React from 'react';
 
 import Arbeidsgiverperiode from '../../../components/Arbeidsgiverperiode';
 import { Periode } from '../../../state/state';
 import { vi, expect, describe, beforeEach } from 'vitest';
 import { SkjemaStatus } from '../../../state/useSkjemadataStore';
 import useBoundStore from '../../../state/useBoundStore';
+import { tilSkjemaperioder } from '../../../utils/arbeidsgiverperioder';
+import parseIsoDate from '../../../utils/parseIsoDate';
+import formatIsoDate from '../../../utils/formatIsoDate';
+import type Datovelger from '../../../components/Datovelger';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { createHovedskjemaSchema, HovedskjemaSchema } from '../../../schema/HovedskjemaSchema';
+import { ApiPeriode } from '../../../schema/ApiPeriodeSchema';
+import { z } from 'zod';
 
 vi.mock('../../../components/Datovelger', () => ({
-  default: () => <div>Datovelger</div>
+  default: ({
+    label,
+    defaultSelected,
+    onDateChange,
+    inputRef,
+    onBlur,
+    error,
+    id
+  }: React.ComponentProps<typeof Datovelger>) => (
+    <>
+      <input
+        aria-label={label}
+        id={id}
+        ref={inputRef}
+        value={formatIsoDate(defaultSelected) ?? ''}
+        onBlur={onBlur}
+        onChange={(event) => onDateChange?.(event.target.value ? parseIsoDate(event.target.value) : undefined)}
+      />
+      {error && <span>{error}</span>}
+    </>
+  )
 }));
 
 function TestWrapper({
@@ -21,10 +50,17 @@ function TestWrapper({
   children: React.ReactNode;
   defaultValues?: Record<string, unknown>;
 }>) {
-  const methods = useForm({
+  const methods = useForm<z.input<typeof HovedskjemaSchema>, unknown, z.output<typeof HovedskjemaSchema>>({
+    resolver: zodResolver(createHovedskjemaSchema(false)),
     defaultValues: {
+      avsenderTlf: '12345678',
+      refusjon: { beloepPerMaaned: 0, isEditing: false },
+      bekreft_opplysninger: true,
+      kreverRefusjon: 'Nei',
       agp: {
-        perioder: [],
+        perioder: React.isValidElement<{ arbeidsgiverperioder?: Periode[] }>(children)
+          ? tilSkjemaperioder(children.props.arbeidsgiverperioder)
+          : [],
         redusertLoennIAgp: {
           beloep: undefined,
           begrunnelse: undefined
@@ -34,12 +70,17 @@ function TestWrapper({
       ...defaultValues
     }
   });
+  const { getValues, setValue } = methods;
   useEffect(() => {
-    getFormValues = methods.getValues;
-  }, [methods.getValues]);
+    getFormValues = getValues;
+    setPerioder = (perioder) => setValue('agp.perioder', perioder, { shouldDirty: true });
+  }, [getValues, setValue]);
   return (
     <FormProvider {...methods}>
       {children}
+      <button type='button' onClick={methods.handleSubmit(() => {})}>
+        Valider
+      </button>
       <input type='hidden' {...methods.register('fullLonn')} />
     </FormProvider>
   );
@@ -49,8 +90,84 @@ const initialState = useBoundStore.getState();
 const mockSetIsDirtyForm = vi.fn();
 const mockOnTilbakestillArbeidsgiverperiode = vi.fn();
 let getFormValues: () => unknown = () => ({});
+let setPerioder: (perioder: ApiPeriode[]) => void = () => {};
 
 describe('TidligereInntekt', () => {
+  it('creates exactly one editable row when an empty employer period mounts in StrictMode', async () => {
+    useBoundStore.setState({ endretArbeidsgiverperiode: true });
+    render(
+      <React.StrictMode>
+        <TestWrapper>
+          <Arbeidsgiverperiode
+            arbeidsgiverperioder={[]}
+            setIsDirtyForm={mockSetIsDirtyForm}
+            skjemastatus={SkjemaStatus.FULL}
+            onTilbakestillArbeidsgiverperiode={mockOnTilbakestillArbeidsgiverperiode}
+            skalViseArbeidsgiverperiode={false}
+            skalViseEgenmelding={false}
+          />
+        </TestWrapper>
+      </React.StrictMode>
+    );
+    await waitFor(() => expect(screen.getAllByRole('textbox', { name: 'Fra' })).toHaveLength(1));
+    expect(getFormValues()).toMatchObject({ agp: { perioder: [{ fom: '', tom: '' }] } });
+    expect(useBoundStore.getState().arbeidsgiverperioder).toBeUndefined();
+  });
+
+  it('removes an invalid row and revalidates the remaining RHF periods without changing bootstrap state', async () => {
+    const user = userEvent.setup();
+    const perioder = [
+      { fom: '2026-01-01', tom: '2026-01-16' },
+      { fom: '2026-01-17', tom: '' }
+    ];
+    useBoundStore.setState({ endretArbeidsgiverperiode: true });
+    render(
+      <TestWrapper defaultValues={{ agp: { perioder, redusertLoennIAgp: null } }}>
+        <Arbeidsgiverperiode
+          arbeidsgiverperioder={[]}
+          setIsDirtyForm={mockSetIsDirtyForm}
+          skjemastatus={SkjemaStatus.FULL}
+          onTilbakestillArbeidsgiverperiode={mockOnTilbakestillArbeidsgiverperiode}
+          skalViseArbeidsgiverperiode={false}
+          skalViseEgenmelding={false}
+        />
+      </TestWrapper>
+    );
+    await user.click(screen.getByRole('button', { name: 'Valider' }));
+    expect(await screen.findByText('Ugyldig til dato')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Slett/ }));
+    await waitFor(() => expect(screen.queryByText('Ugyldig til dato')).not.toBeInTheDocument());
+    expect(getFormValues()).toMatchObject({ agp: { perioder: [perioder[0]] } });
+    expect(useBoundStore.getState().arbeidsgiverperioder).toBeUndefined();
+  });
+
+  it('shows and clears the shared array error when a date is corrected', async () => {
+    const user = userEvent.setup();
+    useBoundStore.setState({ endretArbeidsgiverperiode: true });
+    render(
+      <TestWrapper
+        defaultValues={{ agp: { perioder: [{ fom: '2026-01-01', tom: '2026-01-17' }], redusertLoennIAgp: null } }}
+      >
+        <Arbeidsgiverperiode
+          arbeidsgiverperioder={[]}
+          setIsDirtyForm={mockSetIsDirtyForm}
+          skjemastatus={SkjemaStatus.FULL}
+          onTilbakestillArbeidsgiverperiode={mockOnTilbakestillArbeidsgiverperiode}
+          skalViseArbeidsgiverperiode={false}
+          skalViseEgenmelding={false}
+        />
+      </TestWrapper>
+    );
+    await user.click(screen.getByRole('button', { name: 'Valider' }));
+    expect(await screen.findByText('Arbeidsgiverperioden kan ikke overstige 16 dager.')).toBeInTheDocument();
+    const tom = screen.getByRole('textbox', { name: 'Til' });
+    fireEvent.change(tom, { target: { value: '2026-01-16' } });
+    await waitFor(() =>
+      expect(screen.queryByText('Arbeidsgiverperioden kan ikke overstige 16 dager.')).not.toBeInTheDocument()
+    );
+    expect(getFormValues()).toMatchObject({ agp: { perioder: [{ fom: '2026-01-01', tom: '2026-01-16' }] } });
+  });
+
   beforeEach(() => {
     useBoundStore.setState(initialState, true);
     vi.clearAllMocks();
@@ -291,7 +408,7 @@ describe('TidligereInntekt', () => {
       <TestWrapper
         defaultValues={{
           agp: {
-            perioder: arbeidsgiverperiode,
+            perioder: tilSkjemaperioder(arbeidsgiverperiode),
             redusertLoennIAgp: { beloep: 500, begrunnelse: 'Annet' }
           }
         }}
@@ -315,7 +432,7 @@ describe('TidligereInntekt', () => {
     await user.click(noEmployerPeriodCheckbox);
 
     expect(useBoundStore.getState().arbeidsgiverperiodeDisabled).toBe(true);
-    expect(useBoundStore.getState().arbeidsgiverperioder).toEqual([]);
+    expect(getFormValues()).toMatchObject({ agp: { perioder: [] } });
     expect(getFormValues()).toMatchObject({ fullLonn: 'Nei' });
     expect(getFormValues()).toMatchObject({ agp: { redusertLoennIAgp: { beloep: 0, begrunnelse: 'Annet' } } });
 
@@ -338,7 +455,7 @@ describe('TidligereInntekt', () => {
       sykmeldingsperioder: [{ fom: new Date(2025, 6, 6), tom: new Date(2025, 6, 21), id: '123' }]
     });
 
-    const { rerender } = render(
+    render(
       <TestWrapper>
         <Arbeidsgiverperiode
           arbeidsgiverperioder={shortArbeidsgiverperiode}
@@ -355,18 +472,7 @@ describe('TidligereInntekt', () => {
     expect(useBoundStore.getState().fullLonnIArbeidsgiverPerioden?.status).toBe('Nei');
     expect(getFormValues()).toMatchObject({ fullLonn: 'Nei' });
 
-    rerender(
-      <TestWrapper>
-        <Arbeidsgiverperiode
-          arbeidsgiverperioder={fullArbeidsgiverperiode}
-          setIsDirtyForm={mockSetIsDirtyForm}
-          skjemastatus={SkjemaStatus.SELVBESTEMT}
-          onTilbakestillArbeidsgiverperiode={mockOnTilbakestillArbeidsgiverperiode}
-          skalViseArbeidsgiverperiode={false}
-          skalViseEgenmelding={false}
-        />
-      </TestWrapper>
-    );
+    act(() => setPerioder(tilSkjemaperioder(fullArbeidsgiverperiode)));
 
     expect(useBoundStore.getState().arbeidsgiverperiodeKort).toBe(false);
     expect(useBoundStore.getState().fullLonnIArbeidsgiverPerioden?.status).toBeUndefined();
@@ -380,7 +486,7 @@ describe('TidligereInntekt', () => {
       { fom: new Date(2025, 6, 6), tom: new Date(2025, 6, 21), id: '123' }
     ];
 
-    const { rerender } = render(
+    render(
       <TestWrapper>
         <Arbeidsgiverperiode
           arbeidsgiverperioder={shortArbeidsgiverperiode}
@@ -397,18 +503,7 @@ describe('TidligereInntekt', () => {
     expect(useBoundStore.getState().fullLonnIArbeidsgiverPerioden?.status).toBe('Nei');
     expect(getFormValues()).toMatchObject({ fullLonn: '' });
 
-    rerender(
-      <TestWrapper>
-        <Arbeidsgiverperiode
-          arbeidsgiverperioder={fullArbeidsgiverperiode}
-          setIsDirtyForm={mockSetIsDirtyForm}
-          skjemastatus={SkjemaStatus.SELVBESTEMT}
-          onTilbakestillArbeidsgiverperiode={mockOnTilbakestillArbeidsgiverperiode}
-          skalViseArbeidsgiverperiode={false}
-          skalViseEgenmelding={false}
-        />
-      </TestWrapper>
-    );
+    act(() => setPerioder(tilSkjemaperioder(fullArbeidsgiverperiode)));
 
     expect(useBoundStore.getState().arbeidsgiverperiodeKort).toBe(false);
     expect(useBoundStore.getState().fullLonnIArbeidsgiverPerioden?.status).toBeUndefined();

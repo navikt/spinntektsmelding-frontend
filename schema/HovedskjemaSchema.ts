@@ -4,7 +4,7 @@ import NaturalytelserSchema from './NaturalytelserSchema';
 import { TelefonNummerSchema } from './TelefonNummerSchema';
 import { BegrunnelseRedusertLoennIAgp } from './BegrunnelseRedusertLoennIAgpSchema';
 import { RefusjonEndringSchema } from './RefusjonEndringSchema';
-import { ApiPeriodeSchema } from './ApiPeriodeSchema';
+import { ArbeidsgiverperioderSchema } from './ArbeidsgiverperioderSchema';
 
 const OpplysningstypeSchema = z.enum(['inntekt', 'refusjon', 'arbeidsgiverperiode']);
 
@@ -238,12 +238,18 @@ function validateInntektBeloep(val: HovedskjemaInput, ctx: z.RefinementCtx) {
   }
 }
 
-export function createHovedskjemaSchema(skalValidereFaisu: boolean) {
+export function createHovedskjemaSchema(skalValidereFaisu: boolean, skalValiderePerioder = true) {
   return z
     .object({
-      bekreft_opplysninger: z.literal(true, {
-        error: 'Du må bekrefte at opplysningene er riktige før du kan sende inn.'
-      }),
+      bekreft_opplysninger: z
+        .boolean({
+          error: 'Du må bekrefte at opplysningene er riktige før du kan sende inn.'
+        })
+        .pipe(
+          z.literal(true, {
+            error: 'Du må bekrefte at opplysningene er riktige før du kan sende inn.'
+          })
+        ),
       inntekt: z.optional(
         z.object({
           beloep: z
@@ -301,7 +307,10 @@ export function createHovedskjemaSchema(skalValidereFaisu: boolean) {
       fullLonn: z.enum(['Ja', 'Nei'], { error: 'Velg om full lønn betales i arbeidsgiverperioden....' }).optional(),
       agp: z
         .object({
-          perioder: z.array(ApiPeriodeSchema).optional(),
+          perioder: (skalValiderePerioder
+            ? ArbeidsgiverperioderSchema
+            : z.array(z.object({ fom: z.string(), tom: z.string() }))
+          ).optional(),
           redusertLoennIAgp: z
             .nullable(
               z.object({
@@ -342,6 +351,19 @@ export function createHovedskjemaSchema(skalValidereFaisu: boolean) {
             )
             .optional(),
           erBehandlingsdager: z.boolean().optional()
+        })
+        .superRefine((agp, ctx) => {
+          if (
+            skalValiderePerioder &&
+            agp.erBehandlingsdager &&
+            (agp.perioder?.length !== 12 || agp.perioder.some((periode) => periode.fom !== periode.tom))
+          ) {
+            ctx.addIssue({
+              code: 'custom',
+              message: 'Du må velge 12 behandlingsdager i arbeidsgiverperioden.',
+              path: ['perioder']
+            });
+          }
         })
         .optional(),
       flereArbeidsforhold: z

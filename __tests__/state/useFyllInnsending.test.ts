@@ -70,6 +70,31 @@ const skjemaData = {
 } as unknown as Skjema;
 
 describe('useFyllInnsending', () => {
+  it('uses RHF periods instead of bootstrap periods for the payload and income date', () => {
+    useBoundStore.setState({
+      sykmeldingsperioder: [{ id: 'syk', fom: parseIsoDate('2026-01-01'), tom: parseIsoDate('2026-02-20') }],
+      egenmeldingsperioder: [],
+      arbeidsgiverperioder: [{ id: 'bootstrap', fom: parseIsoDate('2026-02-01'), tom: parseIsoDate('2026-02-16') }],
+      skjaeringstidspunkt: undefined,
+      foreslaattBestemmendeFravaersdag: undefined
+    });
+    const { result } = renderHook(() => useFyllInnsending());
+    const perioder = [{ fom: '2026-01-01', tom: '2026-01-16' }];
+    act(() => {
+      const innsending = result.current(
+        '8d50ef20-37b5-4829-ad83-56219e70b375',
+        {
+          ...skjemaData,
+          fullLonn: 'Ja',
+          agp: { perioder }
+        },
+        false
+      );
+      expect(innsending.agp?.perioder).toEqual(perioder);
+      expect(innsending.inntekt?.inntektsdato).toBe('2026-01-01');
+    });
+  });
+
   beforeEach(() => {
     useBoundStore.setState(initialState, true);
     vi.spyOn(global, 'fetch').mockImplementation(fetchMock);

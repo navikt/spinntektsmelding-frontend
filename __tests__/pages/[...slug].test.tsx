@@ -88,7 +88,7 @@ vi.mock('../../utils/fetchArbeidsforhold', () => ({
 
 vi.mock('../../state/useBoundStore', () => ({
   __esModule: true,
-  default: vi.fn(),
+  default: Object.assign(vi.fn(), { getState: vi.fn(() => createMockState()) }),
   useBoundStore: vi.fn()
 }));
 
@@ -250,7 +250,7 @@ describe('Home Page', () => {
       const perioder = [{ fom: '2026-11-05', tom: '2026-11-05' }];
 
       act(() => {
-        observedForm.setValue('agp.perioder', perioder);
+        observedForm.resetField('agp.perioder', { defaultValue: perioder });
         observedForm.setValue('agp.redusertLoennIAgp', { begrunnelse: null });
         observedForm.setError('agp.redusertLoennIAgp.begrunnelse', { type: 'manual', message: 'Required' });
         observedForm.setError('agp.perioder', { type: 'manual', message: 'Choose periods' });
