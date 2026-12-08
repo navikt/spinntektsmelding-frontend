@@ -61,7 +61,7 @@ spec:
         - application: flexjar-backend
           namespace: flex
         - application: nav-dekoratoren
-          namespace: personbruker
+          namespace: navno
         - application: im-api
           namespace: helsearbeidsgiver
         - application: sykepengesoknad-backend
