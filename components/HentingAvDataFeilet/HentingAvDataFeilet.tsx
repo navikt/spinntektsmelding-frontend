@@ -26,7 +26,7 @@ export default function HentingAvDataFeilet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <Dialog.Popup role='alertdialog' aria-label={visningAriaLabel}>
+      <Dialog.Popup aria-label={visningAriaLabel}>
         <Dialog.Header className={lokalStyling.header}>
           <Dialog.Title>{visningTitle}</Dialog.Title>
         </Dialog.Header>
