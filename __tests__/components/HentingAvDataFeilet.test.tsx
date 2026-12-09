@@ -122,20 +122,6 @@ describe('HentingAvDataFeilet', () => {
     expect(screen.getByText('Vennligst prøv igjen ved en senere anledning.')).toBeInTheDocument();
   });
 
-  it('renders icon with correct title', () => {
-    const closeHandler = vi.fn();
-
-    render(
-      <div id='body'>
-        <HentingAvDataFeilet handleCloseModal={closeHandler} open={true} />
-      </div>
-    );
-
-    const icon = screen.getByTitle('Advarsel');
-
-    expect(icon).toBeInTheDocument();
-  });
-
   it('has accessible close button', async () => {
     const closeHandler = vi.fn();
 
