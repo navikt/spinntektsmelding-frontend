@@ -343,7 +343,7 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
         beloepPerMaaned: bruttoinntekt.bruttoInntekt,
         isEditing: false,
         harEndringer: undefined,
-        endringer: refusjonEndringer && refusjonEndringer.length > 0 ? refusjonEndringer : []
+        endringer: refusjonEndringer ?? []
       },
       kreverRefusjon: undefined,
       fullLonn: undefined,
@@ -434,11 +434,11 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
       return;
     behandlingsperioderInitialized.current = slug;
     if (getFieldState('agp.perioder').isDirty) return;
-    const foms = tilSkjemaperioder(opprinneligeArbeidsgiverperioder).map((periode) => periode.fom);
+    const fraDatoer = new Set(tilSkjemaperioder(opprinneligeArbeidsgiverperioder).map((periode) => periode.fom));
     resetField('agp.perioder', {
       defaultValue: behandlingsdager
-        .filter((dag) => foms.includes(dag))
-        .sort()
+        .filter((dag) => fraDatoer.has(dag))
+        .toSorted((a, b) => a.localeCompare(b))
         .map((dag) => ({ fom: dag, tom: dag }))
     });
   });

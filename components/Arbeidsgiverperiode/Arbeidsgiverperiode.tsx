@@ -426,72 +426,76 @@ export default function Arbeidsgiverperiode({
           </InfoCard>
         </>
       )}
-      {brukteArbeidsgiverperioder?.map((periode, periodeIndex) => (
-        <div key={periode.id} className={lokalStyling.dateWrapper}>
-          {!endretArbeidsgiverperiode && (
-            <div className={lokalStyling.endrearbeidsgiverperiode}>
-              <div className={lokalStyling.datepickerEscape}>
-                <TextLabel data-cy={`arbeidsgiverperiode-${periodeIndex}-fra`}>Fra</TextLabel>
-                <div
-                  data-cy={`arbeidsgiverperiode-${periodeIndex}-fra-dato`}
-                  id={ensureValidHtmlId(`agp.perioder.${periodeIndex}.fom`)}
-                >
-                  {formatDate(periode.fom)}
+      {brukteArbeidsgiverperioder?.map((periode, periodeIndex) => {
+        const onRangeChange = (oppdatertPeriode: PeriodeParam | undefined) =>
+          setArbeidsgiverperiodeDatofelt(oppdatertPeriode, periodeIndex);
+        const onSlettRad = () => clickSlettArbeidsgiverperiode(periodeIndex);
+
+        return (
+          <div key={periode.id} className={lokalStyling.dateWrapper}>
+            {!endretArbeidsgiverperiode && (
+              <div className={lokalStyling.endrearbeidsgiverperiode}>
+                <div className={lokalStyling.datepickerEscape}>
+                  <TextLabel data-cy={`arbeidsgiverperiode-${periodeIndex}-fra`}>Fra</TextLabel>
+                  <div
+                    data-cy={`arbeidsgiverperiode-${periodeIndex}-fra-dato`}
+                    id={ensureValidHtmlId(`agp.perioder.${periodeIndex}.fom`)}
+                  >
+                    {formatDate(periode.fom)}
+                  </div>
+                </div>
+                <div className={lokalStyling.datepickerEscape}>
+                  <TextLabel data-cy={`arbeidsgiverperiode-${periodeIndex}-til`}>Til</TextLabel>
+                  <div
+                    data-cy={`arbeidsgiverperiode-${periodeIndex}-til-dato`}
+                    id={ensureValidHtmlId(`agp.perioder.${periodeIndex}.tom`)}
+                  >
+                    {formatDate(periode.tom)}
+                  </div>
                 </div>
               </div>
-              <div className={lokalStyling.datepickerEscape}>
-                <TextLabel data-cy={`arbeidsgiverperiode-${periodeIndex}-til`}>Til</TextLabel>
-                <div
-                  data-cy={`arbeidsgiverperiode-${periodeIndex}-til-dato`}
-                  id={ensureValidHtmlId(`agp.perioder.${periodeIndex}.tom`)}
-                >
-                  {formatDate(periode.tom)}
-                </div>
-              </div>
-            </div>
-          )}
-          {endretArbeidsgiverperiode && (
-            <Controller
-              name={`agp.perioder.${periodeIndex}.fom`}
-              control={control}
-              render={({ field: fomField }) => (
-                <Controller
-                  name={`agp.perioder.${periodeIndex}.tom`}
-                  control={control}
-                  render={({ field: tomField }) => (
-                    <Periodevelger
-                      fomTekst='Fra'
-                      fomID={`agp.perioder.${periodeIndex}.fom`}
-                      fomError={findErrorInRHFErrors(`agp.perioder.${periodeIndex}.fom`, errors)}
-                      tomTekst='Til'
-                      tomID={`agp.perioder.${periodeIndex}.tom`}
-                      tomError={findErrorInRHFErrors(`agp.perioder.${periodeIndex}.tom`, errors)}
-                      fomRef={fomField.ref}
-                      tomRef={tomField.ref}
-                      onFomBlur={fomField.onBlur}
-                      onTomBlur={tomField.onBlur}
-                      onRangeChange={(oppdatertPeriode) =>
-                        setArbeidsgiverperiodeDatofelt(oppdatertPeriode, periodeIndex)
-                      }
-                      defaultRange={periode}
-                      kanSlettes={periodeIndex > 0}
-                      periodeId={periodeIndex.toString()}
-                      onSlettRad={() => clickSlettArbeidsgiverperiode(periodeIndex)}
-                      toDate={maxTomDate ?? new Date()}
-                      fromDate={minFomDate}
-                      defaultMonth={
-                        periodeIndex > 0
-                          ? brukteArbeidsgiverperioder?.[periodeIndex - 1].tom
-                          : (sykmeldingsperioder?.[0].fom ?? undefined)
-                      }
-                    />
-                  )}
-                />
-              )}
-            />
-          )}
-        </div>
-      ))}
+            )}
+            {endretArbeidsgiverperiode && (
+              <Controller
+                name={`agp.perioder.${periodeIndex}.fom`}
+                control={control}
+                render={({ field: fomField }) => (
+                  <Controller
+                    name={`agp.perioder.${periodeIndex}.tom`}
+                    control={control}
+                    render={({ field: tomField }) => (
+                      <Periodevelger
+                        fomTekst='Fra'
+                        fomID={`agp.perioder.${periodeIndex}.fom`}
+                        fomError={findErrorInRHFErrors(`agp.perioder.${periodeIndex}.fom`, errors)}
+                        tomTekst='Til'
+                        tomID={`agp.perioder.${periodeIndex}.tom`}
+                        tomError={findErrorInRHFErrors(`agp.perioder.${periodeIndex}.tom`, errors)}
+                        fomRef={fomField.ref}
+                        tomRef={tomField.ref}
+                        onFomBlur={fomField.onBlur}
+                        onTomBlur={tomField.onBlur}
+                        onRangeChange={onRangeChange}
+                        defaultRange={periode}
+                        kanSlettes={periodeIndex > 0}
+                        periodeId={periodeIndex.toString()}
+                        onSlettRad={onSlettRad}
+                        toDate={maxTomDate ?? new Date()}
+                        fromDate={minFomDate}
+                        defaultMonth={
+                          periodeIndex > 0
+                            ? brukteArbeidsgiverperioder?.[periodeIndex - 1].tom
+                            : (sykmeldingsperioder?.[0].fom ?? undefined)
+                        }
+                      />
+                    )}
+                  />
+                )}
+              />
+            )}
+          </div>
+        );
+      })}
       {(!brukteArbeidsgiverperioder || brukteArbeidsgiverperioder?.length === 0) && (
         <>
           {!endretArbeidsgiverperiode && (
