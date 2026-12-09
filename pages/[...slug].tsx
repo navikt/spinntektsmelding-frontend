@@ -349,7 +349,9 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
       fullLonn: undefined,
       opplysningstyper: Array.from(new Set(opplysningstyper)),
       agp: {
-        perioder: behandlingsdagerInnsending ? [] : tilSkjemaperioder(opprinneligeArbeidsgiverperioder),
+        perioder: behandlingsdagerInnsending
+          ? []
+          : (kvitteringData?.agp?.perioder ?? tilSkjemaperioder(opprinneligeArbeidsgiverperioder)),
         redusertLoennIAgp: null,
         erBehandlingsdager: behandlingsdagerInnsending
       }
@@ -393,7 +395,9 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
       });
       removeQueryParam('fromSubmit');
     } else if (!behandlingsdagerInnsending) {
-      resetField('agp.perioder', { defaultValue: tilSkjemaperioder(opprinneligeArbeidsgiverperioder) });
+      resetField('agp.perioder', {
+        defaultValue: kvitteringData?.agp?.perioder ?? tilSkjemaperioder(opprinneligeArbeidsgiverperioder)
+      });
     }
     storeInitialized.current = slug;
   });

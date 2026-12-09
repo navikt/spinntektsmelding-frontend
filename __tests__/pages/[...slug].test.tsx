@@ -715,6 +715,36 @@ describe('Home Page', () => {
 
   describe('kvitteringData useEffects', () => {
     it.each([
+      { navn: 'submitted periods', perioder: [{ fom: '2023-02-22', tom: '2023-03-09' }] },
+      { navn: 'explicitly empty periods', perioder: [] },
+      { navn: 'original periods when receipt periods are missing', perioder: undefined }
+    ])('initializes editing with $navn', ({ perioder }) => {
+      const opprinneligePerioder = [{ fom: '2023-02-20', tom: '2023-03-07' }];
+      const mockState = createMockState({
+        avsender: { tlf: '12345678', orgnr: '' },
+        arbeidsgiverperioder: opprinneligePerioder.map((periode, index) => ({
+          id: `periode-${index}`,
+          fom: parseIsoDate(periode.fom),
+          tom: parseIsoDate(periode.tom)
+        })),
+        kvitteringData: { agp: { perioder } }
+      });
+      (useBoundStore as unknown as Mock).mockImplementation((stateFn) => stateFn(mockState));
+
+      render(
+        <Home
+          {...defaultHomeProps}
+          slug='550e8400-e29b-41d4-a716-446655440000'
+          erEndringFraKvittering={true}
+          dataFraBackend={false}
+        />
+      );
+
+      expect(observedForm.getValues('agp.perioder')).toEqual(perioder ?? opprinneligePerioder);
+      expect(observedForm.formState.isDirty).toBe(false);
+    });
+
+    it.each([
       { harLikLoenn: true, erSykmeldtFraAlle: false, forventetLikLoenn: 'Ja', forventetSykmeldtFraAlle: 'Nei' },
       { harLikLoenn: false, erSykmeldtFraAlle: true, forventetLikLoenn: 'Nei', forventetSykmeldtFraAlle: 'Ja' }
     ])('converts receipt answers to form values: $harLikLoenn / $erSykmeldtFraAlle', (svar) => {
