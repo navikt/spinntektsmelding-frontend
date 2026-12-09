@@ -1,5 +1,6 @@
-import { ExclamationmarkTriangleIcon } from '@navikt/aksel-icons';
-import { LocalAlert, BodyLong, Button, Dialog } from '@navikt/ds-react';
+import { BodyLong, Button, Dialog } from '@navikt/ds-react';
+import lokalStyling from './HentingAvDataFeilet.module.css';
+import Heading3 from '../Heading3';
 
 interface HentingAvDataFeiletProps {
   handleCloseModal: () => void;
@@ -25,20 +26,15 @@ export default function HentingAvDataFeilet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <Dialog.Popup aria-label={visningAriaLabel}>
-        <Dialog.Header>
-          <ExclamationmarkTriangleIcon title='Advarsel' fontSize='1.5rem' />
+      <Dialog.Popup role='alertdialog' aria-label={visningAriaLabel}>
+        <Dialog.Header className={lokalStyling.header}>
           <Dialog.Title>{visningTitle}</Dialog.Title>
         </Dialog.Header>
         <Dialog.Body>
-          <LocalAlert status='error'>
-            <LocalAlert.Header>
-              <LocalAlert.Title as='h3'>Noe gikk galt under henting av data.</LocalAlert.Title>
-            </LocalAlert.Header>
-            <LocalAlert.Content>
-              <BodyLong>Vennligst prøv igjen ved en senere anledning.</BodyLong>
-            </LocalAlert.Content>
-          </LocalAlert>
+          <div className={lokalStyling.alertTekst}>
+            <Heading3>Noe gikk galt under henting av data.</Heading3>
+            <BodyLong>Vennligst prøv igjen ved en senere anledning.</BodyLong>
+          </div>
         </Dialog.Body>
         <Dialog.Footer>
           <Button variant='primary' onClick={handleCloseModal}>
