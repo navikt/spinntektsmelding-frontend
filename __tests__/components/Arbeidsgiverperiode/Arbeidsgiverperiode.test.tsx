@@ -159,11 +159,17 @@ describe('TidligereInntekt', () => {
       </TestWrapper>
     );
     await user.click(screen.getByRole('button', { name: 'Valider' }));
-    expect(await screen.findByText('Arbeidsgiverperioden kan ikke overstige 16 dager.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Arbeidsgiverperioden er oppgitt til 17 dager, men kan ikke være mer enn 16 dager totalt.'
+      )
+    ).toBeInTheDocument();
     const tom = screen.getByRole('textbox', { name: 'Til' });
     fireEvent.change(tom, { target: { value: '2026-01-16' } });
     await waitFor(() =>
-      expect(screen.queryByText('Arbeidsgiverperioden kan ikke overstige 16 dager.')).not.toBeInTheDocument()
+      expect(
+        screen.queryByText('Arbeidsgiverperioden er oppgitt til 17 dager, men kan ikke være mer enn 16 dager totalt.')
+      ).not.toBeInTheDocument()
     );
     expect(getFormValues()).toMatchObject({ agp: { perioder: [{ fom: '2026-01-01', tom: '2026-01-16' }] } });
   });
