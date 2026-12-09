@@ -1,0 +1,13 @@
+.header {
+  background: var(--ax-bg-warning-strong);
+  color: var(--ax-text-contrast);
+  border: none;
+}
+
+.alertTekst {
+  margin: 2rem 2rem 0;
+}
+
+.alertTekst > p {
+  font-weight: 600;
+}
