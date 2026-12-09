@@ -530,13 +530,14 @@ export default function Arbeidsgiverperiode({
         </InfoCard>
       )}
       {advarselLangPeriode.length > 0 && (
-        <Feilmelding id={ensureValidHtmlId('arbeidsgiverperiode-lokal-feil')}>{advarselLangPeriode}</Feilmelding>
+        <Feilmelding id={ensureValidHtmlId('agp.perioder')}>{advarselLangPeriode}</Feilmelding>
       )}
-      {(findErrorInRHFErrors('agp.perioder', errors) || agpFeilmeldinger['agp.perioder']) && (
-        <Feilmelding id={ensureValidHtmlId('agp.perioder')}>
-          {findErrorInRHFErrors('agp.perioder', errors) ?? agpFeilmeldinger['agp.perioder']}
-        </Feilmelding>
-      )}
+      {(findErrorInRHFErrors('agp.perioder', errors) || agpFeilmeldinger['agp.perioder']) &&
+        advarselLangPeriode.length === 0 && (
+          <Feilmelding id={ensureValidHtmlId('agp.perioder')}>
+            {findErrorInRHFErrors('agp.perioder', errors) ?? agpFeilmeldinger['agp.perioder']}
+          </Feilmelding>
+        )}
       {advarselKortPeriode.length > 0 && (
         <span className={lokalStyling.arbeidsgiverKortPeriode} id={ensureValidHtmlId('arbeidsgiverperiode-kort-feil')}>
           {advarselKortPeriode}
