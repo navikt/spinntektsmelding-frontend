@@ -322,6 +322,7 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
   const skalViseArbeidsgiverperiode = harForespurtArbeidsgiverperiode || overstyrSkalViseAgp;
 
   const skalValidereFaisu = harFlereArbeidsforhold;
+  const kvitteringsperioder = erEndringFraKvittering ? kvitteringData?.agp?.perioder : undefined;
 
   const methods = useForm<z.input<typeof HovedskjemaSchema>, unknown, Skjema>({
     resolver: zodResolver(
@@ -351,7 +352,7 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
       agp: {
         perioder: behandlingsdagerInnsending
           ? []
-          : (kvitteringData?.agp?.perioder ?? tilSkjemaperioder(opprinneligeArbeidsgiverperioder)),
+          : (kvitteringsperioder ?? tilSkjemaperioder(opprinneligeArbeidsgiverperioder)),
         redusertLoennIAgp: null,
         erBehandlingsdager: behandlingsdagerInnsending
       }
@@ -396,7 +397,7 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
       removeQueryParam('fromSubmit');
     } else if (!behandlingsdagerInnsending) {
       resetField('agp.perioder', {
-        defaultValue: kvitteringData?.agp?.perioder ?? tilSkjemaperioder(opprinneligeArbeidsgiverperioder)
+        defaultValue: kvitteringsperioder ?? tilSkjemaperioder(opprinneligeArbeidsgiverperioder)
       });
     }
     storeInitialized.current = slug;

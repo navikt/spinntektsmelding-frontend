@@ -714,6 +714,33 @@ describe('Home Page', () => {
   });
 
   describe('kvitteringData useEffects', () => {
+    it.each([true, false])('ignores stale receipt periods outside editing with dataFraBackend=%s', (dataFraBackend) => {
+      const perioder = [{ fom: '2023-02-20', tom: '2023-03-07' }];
+      const mockState = createMockState({
+        skjemastatus: SkjemaStatus.SELVBESTEMT,
+        avsender: { tlf: '12345678', orgnr: '' },
+        arbeidsgiverperioder: perioder.map((periode) => ({
+          id: 'periode-1',
+          fom: parseIsoDate(periode.fom),
+          tom: parseIsoDate(periode.tom)
+        })),
+        kvitteringData: { agp: { perioder: [{ fom: '2022-01-01', tom: '2022-01-16' }] } }
+      });
+      (useBoundStore as unknown as Mock).mockImplementation((stateFn) => stateFn(mockState));
+
+      render(
+        <Home
+          {...defaultHomeProps}
+          slug='arbeidsgiverInitiertInnsending'
+          erEndringFraKvittering={false}
+          dataFraBackend={dataFraBackend}
+        />
+      );
+
+      expect(observedForm.getValues('agp.perioder')).toEqual(perioder);
+      expect(observedForm.formState.isDirty).toBe(false);
+    });
+
     it.each([
       { navn: 'submitted periods', perioder: [{ fom: '2023-02-22', tom: '2023-03-09' }] },
       { navn: 'explicitly empty periods', perioder: [] },
