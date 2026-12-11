@@ -37,6 +37,7 @@ import InitieringRefusjon from '../../components/Initiering/InitieringRefusjon';
 import useMineTilganger from '../../utils/useMineTilganger';
 import { mapArbeidsgiverTilganger } from '../../utils/initieringArbeidsgivere';
 import ButtonBack from '../../components/Initiering/ButtonBack';
+import logEvent from '../../utils/logEvent';
 
 type SkjemaData = z.infer<typeof InitieringSchema>;
 
@@ -71,6 +72,15 @@ const InitieringFritatt: NextPage = () => {
   const setSelvbestemtType = useBoundStore((state) => state.setSelvbestemtType);
   const setVedtaksperiodeId = useBoundStore((state) => state.setVedtaksperiodeId);
   const setHarGradertSykmelding = useBoundStore((state) => state.setHarGradertSykmelding);
+
+  const logSkjemaEvent = (message: string) => {
+    logEvent('skjemaspørsmål besvart', {
+      skjemanavn: 'InitieringFritatt',
+      skjemaId: 'InitieringFritatt',
+      spørsmål: 'Periodetype som er valgt',
+      svar: message
+    });
+  };
 
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -240,6 +250,7 @@ const InitieringFritatt: NextPage = () => {
       formData.forespurtSykepengePeriodeId !== 'andrePerioder'
     ) {
       if (formData.forespurtSykepengePeriodeId) {
+        logSkjemaEvent('Forespurt');
         router.push(`/${formData.forespurtSykepengePeriodeId}`);
       }
       return;
@@ -257,6 +268,7 @@ const InitieringFritatt: NextPage = () => {
 
     if (formData.forespurtSykepengePeriodeId === 'utenKobling') {
       setIsLoading(true);
+      logSkjemaEvent('EgendefinertPeriode');
       initierUtenArbeidsforhold(validertePersondata.data, orgNavn);
       return;
     }
@@ -297,6 +309,7 @@ const InitieringFritatt: NextPage = () => {
       { ...validerteData, orgNavn },
       sykmeldingsperioder
     );
+    logSkjemaEvent('IkkeForespurt');
     router.push('/arbeidsgiverInitiertInnsending');
   };
 
