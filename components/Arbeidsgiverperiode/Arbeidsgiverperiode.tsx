@@ -16,19 +16,26 @@ import LenkeEksternt from '../LenkeEksternt/LenkeEksternt';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import logEvent from '../../utils/logEvent';
 import { addDays, differenceInCalendarDays, differenceInDays, startOfDay, subYears } from 'date-fns';
-import PeriodeType from '../../config/PeriodeType';
 import { SkjemaStatus } from '../../state/useSkjemadataStore';
 import SelectBegrunnelseKortArbeidsgiverperiode from './SelectBegrunnelseKortArbeidsgiverperiode';
-import { finnSammenhengendePeriodeManuellJustering } from '../../utils/finnArbeidsgiverperiode';
+import finnArbeidsgiverperiode, {
+  finnSammenhengendePeriodeManuellJustering
+} from '../../utils/finnArbeidsgiverperiode';
 import perioderInneholderHelgeopphold from '../../utils/perioderInneholderHelgeopphold';
 import AlertBetvilerArbeidsevne from '../AlertBetvilerArbeidsevne/AlertBetvilerArbeidsevne';
 import { finnSammenhengendePeriode } from '../../utils/finnBestemmendeFravaersdag';
 import ensureValidHtmlId from '../../utils/ensureValidHtmlId';
 import { useShallow } from 'zustand/react/shallow';
 import NumberField from '../NumberField/NumberField';
-import { Controller, useFormContext, useWatch } from 'react-hook-form';
+import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import findErrorInRHFErrors from '../../utils/findErrorInRHFErrors';
 import useFeilmeldinger from '../../state/useFeilmeldinger';
+import { z } from 'zod';
+import { HovedskjemaSchema } from '../../schema/HovedskjemaSchema';
+import { tilDatoperioder, tilSkjemaperioder } from '../../utils/arbeidsgiverperioder';
+import formatIsoDate from '../../utils/formatIsoDate';
+
+type Skjema = z.infer<typeof HovedskjemaSchema>;
 
 interface ArbeidsgiverperiodeProps {
   arbeidsgiverperioder: Array<Periode> | undefined;
@@ -40,7 +47,7 @@ interface ArbeidsgiverperiodeProps {
 }
 
 export default function Arbeidsgiverperiode({
-  arbeidsgiverperioder,
+  arbeidsgiverperioder: opprinneligePerioder,
   setIsDirtyForm,
   skjemastatus,
   onTilbakestillArbeidsgiverperiode,
@@ -48,13 +55,9 @@ export default function Arbeidsgiverperiode({
   skalViseEgenmelding
 }: Readonly<ArbeidsgiverperiodeProps>) {
   const {
-    leggTilArbeidsgiverperiode,
-    slettArbeidsgiverperiode,
-    setArbeidsgiverperiodeDato,
     endretArbeidsgiverperiode,
     setEndreArbeidsgiverperiode,
-    tilbakestillArbeidsgiverperiode,
-    slettAlleArbeidsgiverperioder,
+    rekalkulerInntektFraArbeidsgiverperioder,
     begrunnelseRedusertUtbetaling,
     arbeidsgiverBetalerFullLonnIArbeidsgiverperioden,
     slettArbeidsgiverBetalerFullLonnIArbeidsgiverperioden,
@@ -66,13 +69,9 @@ export default function Arbeidsgiverperiode({
     egenmeldingsperioder
   } = useBoundStore(
     useShallow((state) => ({
-      leggTilArbeidsgiverperiode: state.leggTilArbeidsgiverperiode,
-      slettArbeidsgiverperiode: state.slettArbeidsgiverperiode,
-      setArbeidsgiverperiodeDato: state.setArbeidsgiverperiodeDato,
       endretArbeidsgiverperiode: state.endretArbeidsgiverperiode,
       setEndreArbeidsgiverperiode: state.setEndreArbeidsgiverperiode,
-      tilbakestillArbeidsgiverperiode: state.tilbakestillArbeidsgiverperiode,
-      slettAlleArbeidsgiverperioder: state.slettAlleArbeidsgiverperioder,
+      rekalkulerInntektFraArbeidsgiverperioder: state.rekalkulerInntektFraArbeidsgiverperioder,
       begrunnelseRedusertUtbetaling: state.begrunnelseRedusertUtbetaling,
       arbeidsgiverBetalerFullLonnIArbeidsgiverperioden: state.arbeidsgiverBetalerFullLonnIArbeidsgiverperioden,
       slettArbeidsgiverBetalerFullLonnIArbeidsgiverperioden:
@@ -87,21 +86,41 @@ export default function Arbeidsgiverperiode({
   );
 
   const agpFeilmeldinger = useFeilmeldinger('agp.');
-  const arbeidsgiverperiodeFeilmeldinger = useFeilmeldinger('arbeidsgiverperioder');
 
   const {
     control,
     register,
     setValue,
     resetField,
-    formState: { errors }
-  } = useFormContext();
+    getValues,
+    trigger,
+    formState: { errors, isSubmitted }
+  } = useFormContext<Skjema>();
+  const { fields, append, remove, replace } = useFieldArray({ control, name: 'agp.perioder' });
+  const skjemaperioder = useWatch({ control, name: 'agp.perioder' });
+  const arbeidsgiverperioder = useMemo(() => tilDatoperioder(skjemaperioder), [skjemaperioder]);
+  const revaliderPerioder = useEffectEvent(() => {
+    void trigger('agp.perioder');
+  });
+  useEffect(() => {
+    if (isSubmitted) revaliderPerioder();
+  }, [skjemaperioder, isSubmitted]);
+  const sikreTomRad = useEffectEvent(() => {
+    if (getValues('agp.perioder')?.length === 0) {
+      append({ fom: '', tom: '' }, { shouldFocus: false });
+    }
+  });
+  useEffect(() => {
+    if (endretArbeidsgiverperiode && !arbeidsgiverperiodeDisabled && fields.length === 0) sikreTomRad();
+  }, [endretArbeidsgiverperiode, arbeidsgiverperiodeDisabled, fields.length]);
 
   const [manuellEndring, setManuellEndring] = useState<boolean>(false);
 
   const analyticsComponent = 'Arbeidsgiverperiode';
 
-  const brukteArbeidsgiverperioder = arbeidsgiverperiodeDisabled ? [] : arbeidsgiverperioder;
+  const brukteArbeidsgiverperioder = arbeidsgiverperiodeDisabled
+    ? []
+    : fields.map((field, index) => ({ ...arbeidsgiverperioder[index], id: field.id }));
 
   const antallDagerIArbeidsgiverperioderManuellJustering = (perioder: Array<Periode> | undefined) => {
     if (perioder === undefined) {
@@ -151,13 +170,15 @@ export default function Arbeidsgiverperiode({
     return dagerTotalt;
   };
 
-  const clickSlettArbeidsgiverperiode = (periode: string) => {
+  const clickSlettArbeidsgiverperiode = (periodeIndex: number) => {
     logEvent('knapp klikket', {
       tittel: 'Slett arbeidsgiverperiode',
       component: analyticsComponent
     });
     setIsDirtyForm(true);
-    slettArbeidsgiverperiode(periode);
+    remove(periodeIndex);
+    setEndreArbeidsgiverperiode(true);
+    rekalkulerInntektFraArbeidsgiverperioder(tilDatoperioder(getValues('agp.perioder')));
   };
 
   const clickLeggTilArbeidsgiverperiodeHandler = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -168,7 +189,9 @@ export default function Arbeidsgiverperiode({
       component: analyticsComponent
     });
 
-    leggTilArbeidsgiverperiode();
+    append({ fom: '', tom: '' });
+    setEndreArbeidsgiverperiode(true);
+    setIsDirtyForm(true);
   };
 
   const clickEndreArbeidsgiverperiodeHandler = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -181,6 +204,17 @@ export default function Arbeidsgiverperiode({
     });
 
     setEndreArbeidsgiverperiode(true);
+    if (getValues('agp.perioder')?.length === 0) {
+      append({ fom: '', tom: '' }, { shouldFocus: false });
+    }
+  };
+
+  const tilbakestillPerioder = () => {
+    const fravaer = sykmeldingsperioder ? sykmeldingsperioder.concat(egenmeldingsperioder ?? []) : egenmeldingsperioder;
+    const perioder = fravaer ? finnArbeidsgiverperiode(fravaer) : opprinneligePerioder;
+    replace(tilSkjemaperioder(perioder));
+    rekalkulerInntektFraArbeidsgiverperioder(perioder ?? []);
+    setEndreArbeidsgiverperiode(false);
   };
 
   const clickTilbakestillArbeidsgiverperiodeHandler = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -194,16 +228,26 @@ export default function Arbeidsgiverperiode({
       onTilbakestillArbeidsgiverperiode();
     } else {
       setArbeidsgiverperiodeDisabled(false);
-      tilbakestillArbeidsgiverperiode();
+      tilbakestillPerioder();
       resetField('agp.redusertLoennIAgp.begrunnelse', { defaultValue: undefined });
       resetField('agp.redusertLoennIAgp.beloep', { defaultValue: undefined });
       resetField('fullLonn', { defaultValue: undefined });
     }
   };
 
-  const setArbeidsgiverperiodeDatofelt = (periode: PeriodeParam | undefined, periodeIndex: string) => {
+  const setArbeidsgiverperiodeDatofelt = (periode: PeriodeParam | undefined, periodeIndex: number) => {
+    if (arbeidsgiverperiodeDisabled) return;
     setIsDirtyForm(true);
-    setArbeidsgiverperiodeDato(periode, periodeIndex);
+    setValue(`agp.perioder.${periodeIndex}.fom`, formatIsoDate(periode?.fom) ?? '', {
+      shouldDirty: true,
+      shouldValidate: isSubmitted
+    });
+    setValue(`agp.perioder.${periodeIndex}.tom`, formatIsoDate(periode?.tom) ?? '', {
+      shouldDirty: true,
+      shouldValidate: isSubmitted
+    });
+    setEndreArbeidsgiverperiode(true);
+    rekalkulerInntektFraArbeidsgiverperioder(tilDatoperioder(getValues('agp.perioder')));
   };
 
   const handleIngenArbeidsgiverperiodeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -212,14 +256,16 @@ export default function Arbeidsgiverperiode({
     if (event.target.checked === true) {
       setValue('fullLonn', 'Nei');
       setValue('agp.redusertLoennIAgp.beloep', 0);
-      slettAlleArbeidsgiverperioder();
+      replace([]);
+      setEndreArbeidsgiverperiode(true);
     } else {
       resetField('fullLonn', { defaultValue: undefined });
       resetField('agp.redusertLoennIAgp.beloep', { defaultValue: undefined });
       resetField('agp.redusertLoennIAgp.begrunnelse', { defaultValue: undefined });
       slettArbeidsgiverBetalerFullLonnIArbeidsgiverperioden();
       setArbeidsgiverperiodeDisabled(false);
-      if (skjemastatus !== SkjemaStatus.SELVBESTEMT) tilbakestillArbeidsgiverperiode();
+      if (skjemastatus !== SkjemaStatus.SELVBESTEMT) tilbakestillPerioder();
+      else replace([{ fom: '', tom: '' }]);
       begrunnelseRedusertUtbetaling(undefined);
     }
     setIsDirtyForm(true);
@@ -282,7 +328,7 @@ export default function Arbeidsgiverperiode({
     if (arbeidsgiverperioder && arbeidsgiverperioder?.length > 0) {
       onSetArbeidsgiverperiodeKort(antallDager < 16);
     }
-    if (!manuellEndring) {
+    if (!manuellEndring || arbeidsgiverperiodeDisabled) {
       return;
     }
 
@@ -380,54 +426,76 @@ export default function Arbeidsgiverperiode({
           </InfoCard>
         </>
       )}
-      {brukteArbeidsgiverperioder?.map((periode, periodeIndex) => (
-        <div key={periode.id} className={lokalStyling.dateWrapper}>
-          {!endretArbeidsgiverperiode && (
-            <div className={lokalStyling.endrearbeidsgiverperiode}>
-              <div className={lokalStyling.datepickerEscape}>
-                <TextLabel data-cy={`arbeidsgiverperiode-${periodeIndex}-fra`}>Fra</TextLabel>
-                <div
-                  data-cy={`arbeidsgiverperiode-${periodeIndex}-fra-dato`}
-                  id={ensureValidHtmlId(`agp.perioder.${periodeIndex}.fom`)}
-                >
-                  {formatDate(periode.fom)}
+      {brukteArbeidsgiverperioder?.map((periode, periodeIndex) => {
+        const onRangeChange = (oppdatertPeriode: PeriodeParam | undefined) =>
+          setArbeidsgiverperiodeDatofelt(oppdatertPeriode, periodeIndex);
+        const onSlettRad = () => clickSlettArbeidsgiverperiode(periodeIndex);
+
+        return (
+          <div key={periode.id} className={lokalStyling.dateWrapper}>
+            {!endretArbeidsgiverperiode && (
+              <div className={lokalStyling.endrearbeidsgiverperiode}>
+                <div className={lokalStyling.datepickerEscape}>
+                  <TextLabel data-cy={`arbeidsgiverperiode-${periodeIndex}-fra`}>Fra</TextLabel>
+                  <div
+                    data-cy={`arbeidsgiverperiode-${periodeIndex}-fra-dato`}
+                    id={ensureValidHtmlId(`agp.perioder.${periodeIndex}.fom`)}
+                  >
+                    {formatDate(periode.fom)}
+                  </div>
+                </div>
+                <div className={lokalStyling.datepickerEscape}>
+                  <TextLabel data-cy={`arbeidsgiverperiode-${periodeIndex}-til`}>Til</TextLabel>
+                  <div
+                    data-cy={`arbeidsgiverperiode-${periodeIndex}-til-dato`}
+                    id={ensureValidHtmlId(`agp.perioder.${periodeIndex}.tom`)}
+                  >
+                    {formatDate(periode.tom)}
+                  </div>
                 </div>
               </div>
-              <div className={lokalStyling.datepickerEscape}>
-                <TextLabel data-cy={`arbeidsgiverperiode-${periodeIndex}-til`}>Til</TextLabel>
-                <div
-                  data-cy={`arbeidsgiverperiode-${periodeIndex}-til-dato`}
-                  id={ensureValidHtmlId(`agp.perioder.${periodeIndex}.tom`)}
-                >
-                  {formatDate(periode.tom)}
-                </div>
-              </div>
-            </div>
-          )}
-          {endretArbeidsgiverperiode && (
-            <Periodevelger
-              fomTekst='Fra'
-              fomID={`agp.perioder.${periodeIndex}.fom`}
-              fomError={agpFeilmeldinger[`agp.perioder.${periodeIndex}.fom`] ?? ''}
-              tomTekst='Til'
-              tomID={`agp.perioder.${periodeIndex}.tom`}
-              tomError={agpFeilmeldinger[`agp.perioder.${periodeIndex}.tom`] ?? ''}
-              onRangeChange={(oppdatertPeriode) => setArbeidsgiverperiodeDatofelt(oppdatertPeriode, periode.id)}
-              defaultRange={periode}
-              kanSlettes={periodeIndex > 0}
-              periodeId={periodeIndex.toString()}
-              onSlettRad={() => clickSlettArbeidsgiverperiode(periode.id)}
-              toDate={maxTomDate ?? new Date()}
-              fromDate={minFomDate}
-              defaultMonth={
-                periodeIndex > 0
-                  ? brukteArbeidsgiverperioder?.[periodeIndex - 1].tom
-                  : (sykmeldingsperioder?.[0].fom ?? undefined)
-              }
-            />
-          )}
-        </div>
-      ))}
+            )}
+            {endretArbeidsgiverperiode && (
+              <Controller
+                name={`agp.perioder.${periodeIndex}.fom`}
+                control={control}
+                render={({ field: fomField }) => (
+                  <Controller
+                    name={`agp.perioder.${periodeIndex}.tom`}
+                    control={control}
+                    render={({ field: tomField }) => (
+                      <Periodevelger
+                        fomTekst='Fra'
+                        fomID={`agp.perioder.${periodeIndex}.fom`}
+                        fomError={findErrorInRHFErrors(`agp.perioder.${periodeIndex}.fom`, errors)}
+                        tomTekst='Til'
+                        tomID={`agp.perioder.${periodeIndex}.tom`}
+                        tomError={findErrorInRHFErrors(`agp.perioder.${periodeIndex}.tom`, errors)}
+                        fomRef={fomField.ref}
+                        tomRef={tomField.ref}
+                        onFomBlur={fomField.onBlur}
+                        onTomBlur={tomField.onBlur}
+                        onRangeChange={onRangeChange}
+                        defaultRange={periode}
+                        kanSlettes={periodeIndex > 0}
+                        periodeId={periodeIndex.toString()}
+                        onSlettRad={onSlettRad}
+                        toDate={maxTomDate ?? new Date()}
+                        fromDate={minFomDate}
+                        defaultMonth={
+                          periodeIndex > 0
+                            ? brukteArbeidsgiverperioder?.[periodeIndex - 1].tom
+                            : (sykmeldingsperioder?.[0].fom ?? undefined)
+                        }
+                      />
+                    )}
+                  />
+                )}
+              />
+            )}
+          </div>
+        );
+      })}
       {(!brukteArbeidsgiverperioder || brukteArbeidsgiverperioder?.length === 0) && (
         <>
           {!endretArbeidsgiverperiode && (
@@ -446,26 +514,6 @@ export default function Arbeidsgiverperiode({
               </div>
             </div>
           )}
-          {endretArbeidsgiverperiode && (
-            <Periodevelger
-              fomTekst='Fra'
-              fomID={`arbeidsgiverperioder[ny].fom`}
-              fomError={arbeidsgiverperiodeFeilmeldinger['arbeidsgiverperioder[ny].fom'] ?? ''}
-              tomTekst='Til'
-              tomID={`arbeidsgiverperioder[ny].tom`}
-              tomError={arbeidsgiverperiodeFeilmeldinger['arbeidsgiverperioder[ny].tom'] ?? ''}
-              onRangeChange={(oppdatertPeriode) =>
-                setArbeidsgiverperiodeDatofelt(oppdatertPeriode, PeriodeType.NY_PERIODE)
-              }
-              kanSlettes={false}
-              periodeId={PeriodeType.NY_PERIODE.toString()}
-              onSlettRad={() => clickSlettArbeidsgiverperiode(PeriodeType.NY_PERIODE)}
-              toDate={maxTomDate ?? new Date()}
-              disabled={arbeidsgiverperiodeDisabled}
-              defaultMonth={sykmeldingsperioder?.[0].fom ?? undefined}
-              fromDate={minFomDate}
-            />
-          )}
         </>
       )}
       {!endretArbeidsgiverperiode && (
@@ -476,22 +524,20 @@ export default function Arbeidsgiverperiode({
           />
         </div>
       )}
-      {Object.hasOwn(arbeidsgiverperiodeFeilmeldinger, 'arbeidsgiverperioder-feil') && (
-        <Feilmelding id={ensureValidHtmlId('arbeidsgiverperioder-feil')}>
-          {arbeidsgiverperiodeFeilmeldinger['arbeidsgiverperioder-feil']}
-        </Feilmelding>
-      )}
       {advarselOppholdHelg.length > 0 && (
         <InfoCard data-color='info' id={ensureValidHtmlId('arbeidsgiverperioder-helg')}>
           <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>{advarselOppholdHelg}</InfoCard.Message>
         </InfoCard>
       )}
       {advarselLangPeriode.length > 0 && (
-        <Feilmelding id={ensureValidHtmlId('arbeidsgiverperiode-lokal-feil')}>{advarselLangPeriode}</Feilmelding>
+        <Feilmelding id={ensureValidHtmlId('agp.perioder')}>{advarselLangPeriode}</Feilmelding>
       )}
-      {Object.hasOwn(agpFeilmeldinger, 'agp.perioder') && (
-        <Feilmelding id={ensureValidHtmlId('agp.perioder')}>{agpFeilmeldinger['agp.perioder']}</Feilmelding>
-      )}
+      {(findErrorInRHFErrors('agp.perioder', errors) || agpFeilmeldinger['agp.perioder']) &&
+        advarselLangPeriode.length === 0 && (
+          <Feilmelding id={ensureValidHtmlId('agp.perioder')}>
+            {findErrorInRHFErrors('agp.perioder', errors) ?? agpFeilmeldinger['agp.perioder']}
+          </Feilmelding>
+        )}
       {advarselKortPeriode.length > 0 && (
         <span className={lokalStyling.arbeidsgiverKortPeriode} id={ensureValidHtmlId('arbeidsgiverperiode-kort-feil')}>
           {advarselKortPeriode}

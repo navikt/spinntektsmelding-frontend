@@ -3,22 +3,19 @@ import { produce } from 'immer';
 import { CompleteState } from './useBoundStore';
 import { Periode } from './state';
 import { nanoid } from 'nanoid';
-import { PeriodeParam } from '../components/Bruttoinntekt/Periodevelger';
 import parseIsoDate from '../utils/parseIsoDate';
 import finnArbeidsgiverperiode from '../utils/finnArbeidsgiverperiode';
-import validerPeriodeFravaer from '../validators/validerPeriodeFravaer';
-import { ValiderResultat } from '../utils/validerInntektsmelding';
 import { slettFeilmeldingFraState } from './useFeilmeldingerStore';
 import { TDateISODate } from '../schema/ForespurtDataSchema';
 import finnBestemmendeFravaersdag from '../utils/finnBestemmendeFravaersdag';
 import { finnAktuelleInntekter } from './useBruttoinntektStore';
-import PeriodeType from '../config/PeriodeType';
 import { ApiPeriodeSchema } from '../schema/ApiPeriodeSchema';
 import { z } from 'zod';
 
 type ApiPeriodeSchema = z.infer<typeof ApiPeriodeSchema>;
 
 export interface ArbeidsgiverperiodeState {
+  bestemmendeFravaersdag?: Date;
   skjaeringstidspunkt?: Date;
   foreslaattBestemmendeFravaersdag?: Date;
   arbeidsgiverperioder?: Array<Periode>;
@@ -31,9 +28,7 @@ export interface ArbeidsgiverperiodeState {
   mottattEksternInntektsdato?: TDateISODate;
   setArbeidsgiverperioder: (arbeidsgiverperioder: Array<Periode> | undefined) => void;
   initArbeidsgiverperioder: (arbeidsgiverperioder: Array<ApiPeriodeSchema> | undefined) => void;
-  leggTilArbeidsgiverperiode: () => void;
-  slettArbeidsgiverperiode: (periodeId: string) => void;
-  setArbeidsgiverperiodeDato: (dateValue: PeriodeParam | undefined, periodeId: string) => void;
+  rekalkulerInntektFraArbeidsgiverperioder: (perioder: Periode[]) => void;
   setEndreArbeidsgiverperiode: (endre: boolean) => void;
   tilbakestillArbeidsgiverperiode: () => void;
   slettAlleArbeidsgiverperioder: () => void;
@@ -85,36 +80,6 @@ const useArbeidsgiverperioderStore: StateCreator<CompleteState, [], [], Arbeidsg
           return state;
         })
       ),
-    leggTilArbeidsgiverperiode: () =>
-      set(
-        produce((state) => {
-          const nyArbeidsgiverperiode: Periode = { id: nanoid() };
-          state.endretArbeidsgiverperiode = true;
-          if (state.arbeidsgiverperioder) {
-            state.arbeidsgiverperioder.push(nyArbeidsgiverperiode);
-          } else {
-            state.arbeidsgiverperioder = [nyArbeidsgiverperiode];
-          }
-
-          return state;
-        })
-      ),
-    slettArbeidsgiverperiode: (periodeId: string) =>
-      set(
-        produce((state) => {
-          const nyePerioder = state.arbeidsgiverperioder.filter((periode: Periode) => periode.id !== periodeId);
-          state.arbeidsgiverperioder = nyePerioder.length === 0 ? [{ id: nanoid() }] : nyePerioder;
-          state.endretArbeidsgiverperiode = true;
-
-          const feilkoderArbeidsgiverperioder: Array<ValiderResultat> = validerPeriodeFravaer(
-            state.arbeidsgiverperioder,
-            'arbeidsgiverperioder'
-          );
-
-          state.feilmeldinger = state.oppdaterFeilmeldinger(feilkoderArbeidsgiverperioder, 'arbeidsgiverperioder');
-          return state;
-        })
-      ),
     slettAlleArbeidsgiverperioder: () =>
       set(
         produce((state) => {
@@ -124,42 +89,20 @@ const useArbeidsgiverperioderStore: StateCreator<CompleteState, [], [], Arbeidsg
           return state;
         })
       ),
-    setArbeidsgiverperiodeDato: (dateValue: PeriodeParam | undefined, periodeId: string) => {
-      if (get().arbeidsgiverperiodeDisabled) {
-        return;
-      }
+    rekalkulerInntektFraArbeidsgiverperioder: (arbeidsgiverperioder) => {
       const egenmeldingsperioder = get().egenmeldingsperioder;
       const sykmeldingsperioder = get().sykmeldingsperioder;
       const skjaeringstidspunkt = get().skjaeringstidspunkt;
       const arbeidsgiverKanFlytteSkjæringstidspunkt = get().arbeidsgiverKanFlytteSkjæringstidspunkt;
       set(
         produce((state) => {
-          if (periodeId === PeriodeType.NY_PERIODE) {
-            state.arbeidsgiverperioder = [{ ...dateValue, id: nanoid() }];
-          } else {
-            state.arbeidsgiverperioder = state.arbeidsgiverperioder.map((periode: Periode) => {
-              if (periode.id === periodeId) {
-                periode.tom = dateValue?.tom;
-                periode.fom = dateValue?.fom;
-                return periode;
-              }
-              return periode;
-            });
-          }
-
-          state.endretArbeidsgiverperiode = true;
-
-          const feilkoderArbeidsgiverperioder: Array<ValiderResultat> = validerPeriodeFravaer(
-            state.arbeidsgiverperioder,
-            'arbeidsgiverperioder'
-          );
           const perioder = sykmeldingsperioder
             ? sykmeldingsperioder.concat(egenmeldingsperioder ?? [])
             : egenmeldingsperioder;
 
           const bestemmendeFravaersdag = finnBestemmendeFravaersdag(
             perioder,
-            state.arbeidsgiverperioder,
+            arbeidsgiverperioder,
             skjaeringstidspunkt,
             arbeidsgiverKanFlytteSkjæringstidspunkt()
           );
@@ -172,8 +115,6 @@ const useArbeidsgiverperioderStore: StateCreator<CompleteState, [], [], Arbeidsg
               parseIsoDate(bestemmendeFravaersdag)!
             );
           }
-
-          state.feilmeldinger = state.oppdaterFeilmeldinger(feilkoderArbeidsgiverperioder, 'arbeidsgiverperioder');
 
           return state;
         })

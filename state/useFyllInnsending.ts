@@ -1,20 +1,20 @@
 import { isValid } from 'date-fns';
 import finnBestemmendeFravaersdag from '../utils/finnBestemmendeFravaersdag';
 import formatIsoDate from '../utils/formatIsoDate';
-import { LonnIArbeidsgiverperioden, Naturalytelse, Periode, YesNo } from './state';
+import { Naturalytelse, Periode, YesNo } from './state';
 import useBoundStore from './useBoundStore';
 import forespoerselType from '../config/forespoerselType';
 import parseIsoDate from '../utils/parseIsoDate';
 import { RefusjonEndring } from '../validators/validerAapenInnsending';
 import { z } from 'zod';
 import FullInnsendingSchema from '../schema/FullInnsendingSchema';
-import { skalSendeArbeidsgiverperiode } from './useFyllAapenInnsending';
 import { KonverterEndringAarsakSchema } from '../schema/KonverterEndringAarsakSchema';
 import { HovedskjemaSchema } from '../schema/HovedskjemaSchema';
 import { NaturalytelseEnumSchema } from '../schema/NaturalytelseEnumSchema';
 import { ApiPeriodeSchema } from '../schema/ApiPeriodeSchema';
 import { TidPeriode } from '../schema/TidPeriodeSchema';
 import { RefusjonEndringSchema } from '../schema/RefusjonEndringSchema';
+import { tilDatoperioder } from '../utils/arbeidsgiverperioder';
 
 export type SendtPeriode = z.infer<typeof ApiPeriodeSchema>;
 
@@ -28,7 +28,6 @@ export default function useFyllInnsending() {
     const {
       sykmeldingsperioder,
       egenmeldingsperioder,
-      arbeidsgiverperioder,
       skjaeringstidspunkt,
       setSkjaeringstidspunkt,
       foreslaattBestemmendeFravaersdag,
@@ -52,6 +51,7 @@ export default function useFyllInnsending() {
     const harForespurtInntekt = Boolean(skjemaData.opplysningstyper?.includes(forespoerselType.inntekt));
 
     const perioder = concatPerioder(sykmeldingsperioder, egenmeldingsperioder);
+    const arbeidsgiverperioder = arbeidsgiverperiodeDisabled ? [] : tilDatoperioder(skjemaData.agp?.perioder);
 
     const innsendbarArbeidsgiverperioder: Array<SendtPeriode> | [] = finnInnsendbareArbeidsgiverperioder(
       arbeidsgiverperioder,
@@ -133,10 +133,7 @@ export default function useFyllInnsending() {
     const innsendingSkjema: FullInnsending = {
       forespoerselId,
       agp: {
-        perioder: mapArbeidsgiverPerioder(
-          skjemaData.agp?.redusertLoennIAgp as LonnIArbeidsgiverperioden,
-          arbeidsgiverperioder
-        ),
+        perioder: arbeidsgiverperiodeDisabled ? [] : (skjemaData.agp?.perioder ?? []),
         redusertLoennIAgp: skjemaData.fullLonn === 'Ja' ? null : (skjemaData.agp?.redusertLoennIAgp ?? null)
       },
       inntekt,
@@ -167,19 +164,6 @@ export default function useFyllInnsending() {
 
     return innsendingSkjema;
   };
-}
-
-function mapArbeidsgiverPerioder(
-  fullLonnIArbeidsgiverPerioden: LonnIArbeidsgiverperioden | undefined,
-  arbeidsgiverperioder: Periode[] | undefined
-): { fom: string; tom: string }[] {
-  return skalSendeArbeidsgiverperiode(fullLonnIArbeidsgiverPerioden?.begrunnelse, arbeidsgiverperioder) &&
-    arbeidsgiverperioder
-    ? arbeidsgiverperioder.map((periode) => ({
-        fom: formatIsoDate(periode.fom)!,
-        tom: formatIsoDate(periode.tom)!
-      }))
-    : [];
 }
 
 export function mapNaturalytelserToData(naturalytelser: Naturalytelse[] | undefined) {

@@ -10,6 +10,40 @@ test.describe('Utfylling og innsending av skjema – endre månedsinntekt', () =
     await page.goto(baseUrl);
   });
 
+  test('holder felt og knapper på rad når etiketten brytes, også med feltfeil', async ({ page }) => {
+    await page.setViewportSize({ width: 650, height: 900 });
+    await page.locator('[data-cy="endre-beloep"]').click();
+
+    const beloep = page.getByRole('textbox', { name: 'Månedslønn 15.03.2023' });
+    const aarsak = page.getByRole('combobox', { name: 'Velg endringsårsak' });
+    const etikett = page.locator('label[for="inntekt-beregnetinntekt"]');
+    const etikettHoyde = await etikett.evaluate((element) => ({
+      hoyde: element.getBoundingClientRect().height,
+      linjehoyde: Number.parseFloat(getComputedStyle(element).lineHeight)
+    }));
+    expect(etikettHoyde.hoyde).toBeGreaterThan(etikettHoyde.linjehoyde);
+
+    for (const visFeil of [false, true]) {
+      if (visFeil) {
+        await page.getByRole('button', { name: 'Send', exact: true }).click();
+        await expect(aarsak).toHaveAttribute('aria-invalid', 'true');
+      }
+
+      const beloepBoks = await beloep.boundingBox();
+      if (!beloepBoks) throw new Error('Månedslønn-feltet er ikke synlig');
+
+      for (const kontroll of [
+        aarsak,
+        page.getByRole('button', { name: 'Slett', exact: true }),
+        page.getByRole('button', { name: 'Tilbakestill', exact: true })
+      ]) {
+        const boks = await kontroll.boundingBox();
+        expect(boks?.y).toBeCloseTo(beloepBoks.y, 1);
+        expect(boks?.height).toBeCloseTo(beloepBoks.height, 1);
+      }
+    }
+  });
+
   test('kan endre bruttoinntekt og refusjon', async ({ page }) => {
     const formPage = new FormPage(page);
 

@@ -82,4 +82,27 @@ test.describe('Utfylling og innsending av skjema – kort arbeidsgiverperiode', 
     // await expect(page).toHaveURL(`/im-dialog/kvittering/${uuid}`);
     await expect(page.locator('text="Kvittering - innsendt inntektsmelding"')).toBeVisible();
   });
+
+  test('retter samlefeil og tilbakestiller RHF-periodene før ny redigering', async ({ page }) => {
+    await page.locator('[data-cy="endre-arbeidsgiverperiode"]').click();
+    const til = page.getByRole('textbox', { name: 'Til', exact: true });
+    await til.first().fill('05.03.2023');
+    await til.first().blur();
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    const samlefeil = page.getByRole('link', { name: 'Arbeidsgiverperioden kan ikke overstige 16 dager.' });
+    await expect(samlefeil).toHaveAttribute('href', '#agp-perioder');
+    await expect(page.locator('#agp-perioder')).toBeVisible();
+
+    await til.first().fill('04.03.2023');
+    await til.first().blur();
+    await expect(samlefeil).toHaveCount(0);
+    await til.last().fill('16.03.2023');
+    await til.last().blur();
+    await expect(page.getByLabel('Utbetalt under arbeidsgiverperiode')).toBeVisible();
+    await page.getByRole('button', { name: 'Tilbakestill', exact: true }).click();
+    await expect(page.locator('[data-cy="arbeidsgiverperiode-1-til-dato"]')).toHaveText('17.03.2023');
+    await page.locator('[data-cy="endre-arbeidsgiverperiode"]').click();
+    await expect(til.first()).toHaveValue('04.03.2023');
+    await expect(til.last()).toHaveValue('17.03.2023');
+  });
 });

@@ -12,10 +12,13 @@ import LenkeEksternt from '../LenkeEksternt/LenkeEksternt';
 import sorterFomStigende from '../../utils/sorterFomStigende';
 import ensureValidHtmlId from '../../utils/ensureValidHtmlId';
 import { useMemo } from 'react';
-import { useFormContext, Controller } from 'react-hook-form';
+import { useFormContext, Controller, useWatch } from 'react-hook-form';
 import findErrorInRHFErrors from '../../utils/findErrorInRHFErrors';
 import NumberField from '../NumberField/NumberField';
 import stringishToNumber from '../../utils/stringishToNumber';
+import { tilDatoperioder } from '../../utils/arbeidsgiverperioder';
+import { HovedskjemaSchema } from '../../schema/HovedskjemaSchema';
+import { z } from 'zod';
 
 interface RefusjonArbeidsgiverProps {
   skalViseArbeidsgiverperiode?: boolean;
@@ -31,9 +34,10 @@ export default function RefusjonArbeidsgiver({
     control,
     register,
     formState: { errors }
-  } = useFormContext();
+  } = useFormContext<z.infer<typeof HovedskjemaSchema>>();
 
-  const arbeidsgiverperioder = useBoundStore((state) => state.arbeidsgiverperioder);
+  const skjemaperioder = useWatch({ control, name: 'agp.perioder' });
+  const arbeidsgiverperioder = useMemo(() => tilDatoperioder(skjemaperioder), [skjemaperioder]);
   const arbeidsgiverperiodeDisabled = useBoundStore((state) => state.arbeidsgiverperiodeDisabled);
   const arbeidsgiverperiodeKort = useBoundStore((state) => state.arbeidsgiverperiodeKort);
   const sykmeldingsperioder = useBoundStore((state) => state.sykmeldingsperioder);

@@ -24,7 +24,7 @@ function TestWrapper({ children }: Readonly<{ children: React.ReactNode }>) {
   const methods = useForm({
     defaultValues: {
       agp: {
-        perioder: [],
+        perioder: [{ fom: '', tom: '' }],
         redusertLoennIAgp: {
           beloep: undefined,
           begrunnelse: undefined

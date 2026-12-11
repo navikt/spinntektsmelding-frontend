@@ -3,6 +3,48 @@ import { HovedskjemaSchema, createHovedskjemaSchema } from '../../schema/Hovedsk
 
 describe('HovedskjemaSchema', () => {
   describe('agp', () => {
+    it('does not validate hidden period drafts', () => {
+      const result = createHovedskjemaSchema(false, false).shape.agp.safeParse({
+        perioder: [{ fom: '', tom: '' }]
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it.each([
+      [{ fom: '2026-01-01', tom: '2026-01-16' }],
+      [
+        { fom: '2026-01-01', tom: '2026-01-01' },
+        { fom: '2026-01-17', tom: '2026-01-17' }
+      ]
+    ])('accepts the exact 16-day thresholds', (...perioder) => {
+      expect(HovedskjemaSchema.shape.agp.safeParse({ perioder }).success).toBe(true);
+    });
+
+    it.each([
+      {
+        perioder: [{ fom: '2026-01-01', tom: '2026-01-17' }],
+        message: 'Arbeidsgiverperioden kan ikke overstige 16 dager.'
+      },
+      {
+        perioder: [
+          { fom: '2026-01-01', tom: '2026-01-01' },
+          { fom: '2026-01-18', tom: '2026-01-18' }
+        ],
+        message: 'Det kan ikke være opphold over 16 dager i arbeidsgiverperioden.'
+      },
+      {
+        perioder: [
+          { fom: '2026-01-01', tom: '2026-01-03' },
+          { fom: '2026-01-03', tom: '2026-01-05' }
+        ],
+        message: 'Det kan ikke være overlappende perioder i arbeidsgiverperioden.'
+      }
+    ])('validates period arrays: $message', ({ perioder, message }) => {
+      const result = HovedskjemaSchema.shape.agp.safeParse({ perioder });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues).toContainEqual(expect.objectContaining({ path: ['perioder'], message }));
+    });
+
     it.each([{ value: undefined }, { value: {} }, { value: { perioder: [] } }])(
       'should accept optional or empty periods: $value',
       ({ value }) => {

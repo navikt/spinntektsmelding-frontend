@@ -4,14 +4,9 @@ import { Periode } from './state';
 import { produce } from 'immer';
 import { CompleteState } from './useBoundStore';
 import { PeriodeParam } from '../components/Bruttoinntekt/Periodevelger';
-import { finnFravaersperioder } from './useEgenmeldingStore';
-import finnArbeidsgiverperiode from '../utils/finnArbeidsgiverperiode';
-import finnBestemmendeFravaersdag from '../utils/finnBestemmendeFravaersdag';
 import parseIsoDate from '../utils/parseIsoDate';
-import { finnAktuelleInntekter } from './useBruttoinntektStore';
 import { ApiPeriodeSchema } from '../schema/ApiPeriodeSchema';
 import { z } from 'zod';
-import { TidPeriode } from '../schema/TidPeriodeSchema';
 import { logger } from '@navikt/next-logger';
 
 type ApiPeriode = z.infer<typeof ApiPeriodeSchema>;
@@ -56,8 +51,6 @@ const useFravaersperiodeStore: StateCreator<CompleteState, [], [], Fravaersperio
     ),
 
   setFravaersperiodeDato: (periodeId: string, oppdatertPeriode: PeriodeParam | undefined) => {
-    const skjaeringstidspunkt = get().skjaeringstidspunkt;
-    const arbeidsgiverKanFlytteSkjæringstidspunkt = get().arbeidsgiverKanFlytteSkjæringstidspunkt;
     set(
       produce((state) => {
         if (state.sykmeldingsperioder) {
@@ -73,27 +66,6 @@ const useFravaersperiodeStore: StateCreator<CompleteState, [], [], Fravaersperio
           });
         }
 
-        const fravaerPerioder = finnFravaersperioder(state.sykmeldingsperioder, state.egenmeldingsperioder);
-
-        const fPerioder: TidPeriode[] = fravaerPerioder.filter((periode: TidPeriode) => {
-          return periode.tom && periode.fom;
-        });
-
-        if (fPerioder && fPerioder.length > 0) {
-          const agp = finnArbeidsgiverperiode(fPerioder);
-          state.arbeidsgiverperioder = agp;
-          const bestemmende = finnBestemmendeFravaersdag(
-            fPerioder,
-            agp,
-            skjaeringstidspunkt,
-            arbeidsgiverKanFlytteSkjæringstidspunkt()
-          );
-          if (bestemmende) {
-            state.rekalkulerBruttoinntekt(parseIsoDate(bestemmende));
-            state.bestemmendeFravaersdag = parseIsoDate(bestemmende);
-            state.tidligereInntekt = finnAktuelleInntekter(state.opprinneligeInntekt, parseIsoDate(bestemmende)!);
-          }
-        }
         return state;
       })
     );

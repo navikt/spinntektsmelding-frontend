@@ -121,6 +121,22 @@
   margin-bottom: 1.5rem;
 }
 
+@media screen and (min-width: 501px) {
+  .wrapperUtbetaling {
+    display: grid;
+    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    row-gap: var(--ax-space-8);
+  }
+
+  .wrapperUtbetaling > div {
+    grid-template-rows: subgrid;
+    grid-row: 1 / span 3;
+    row-gap: inherit;
+    min-width: 0;
+  }
+}
+
 @media screen and (max-width: 500px) {
   .beloepswrapper,
   .beloepperiode,

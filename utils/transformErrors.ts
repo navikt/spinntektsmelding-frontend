@@ -139,7 +139,7 @@ function traverseNode(
     return;
   }
 
-  if (Object.hasOwn(node, 'root')) {
+  if (Object.hasOwn(node, 'root') && key !== 'perioder') {
     handleRootNode(node, parent, key, compositeErrors);
     return;
   }
@@ -172,6 +172,9 @@ function cloneErrors(errors: any, visited = new WeakMap()): any {
     visited.set(errors, arrCopy);
     for (let i = 0; i < errors.length; i++) {
       arrCopy[i] = cloneErrors(errors[i], visited);
+    }
+    if (Object.hasOwn(errors, 'root')) {
+      Object.assign(arrCopy, { root: cloneErrors(Reflect.get(errors, 'root'), visited) });
     }
     return arrCopy;
   }

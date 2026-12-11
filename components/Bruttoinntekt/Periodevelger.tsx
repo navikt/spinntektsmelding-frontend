@@ -19,6 +19,10 @@ interface PeriodevelgerProps {
   defaultMonth?: Date;
   fomError?: React.ReactNode;
   tomError?: React.ReactNode;
+  fomRef?: React.Ref<HTMLInputElement>;
+  tomRef?: React.Ref<HTMLInputElement>;
+  onFomBlur?: () => void;
+  onTomBlur?: () => void;
 }
 
 export interface PeriodeParam {
@@ -41,7 +45,11 @@ export default function Periodevelger({
   disabled,
   defaultMonth,
   fomError,
-  tomError
+  tomError,
+  fomRef,
+  tomRef,
+  onFomBlur,
+  onTomBlur
 }: Readonly<PeriodevelgerProps>) {
   const onSlettClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
@@ -76,6 +84,8 @@ export default function Periodevelger({
         disabled={disabled}
         defaultMonth={defaultMonth}
         error={fomError}
+        inputRef={fomRef}
+        onBlur={onFomBlur}
       />
       <Datovelger
         fromDate={fromDate}
@@ -87,6 +97,8 @@ export default function Periodevelger({
         disabled={disabled}
         defaultMonth={defaultRange?.fom ?? defaultMonth}
         error={tomError}
+        inputRef={tomRef}
+        onBlur={onTomBlur}
       />
       {kanSlettes && (
         <ButtonSlette

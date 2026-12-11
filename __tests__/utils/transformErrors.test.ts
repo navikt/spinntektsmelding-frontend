@@ -1,6 +1,7 @@
 // __tests__/utils/transformErrors.test.ts
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import transformSkjemaErrors from '../../utils/transformErrors';
+import formatRHFFeilmeldinger from '../../utils/formatRHFFeilmeldinger';
 
 function transformErrors<Input>(errors: Input): Input | undefined {
   return transformSkjemaErrors(errors as Parameters<typeof transformSkjemaErrors>[0]) as Input | undefined;
@@ -21,6 +22,17 @@ describe('transformErrors', () => {
   });
 
   describe('Basic functionality', () => {
+    it('preserves employer-period array and indexed errors through error-summary formatting', () => {
+      const perioder = Object.assign([{ fom: { message: 'Ugyldig fra dato', type: 'invalid_format' } }], {
+        root: { message: 'Arbeidsgiverperioden kan ikke overstige 16 dager.', type: 'custom' }
+      });
+      const result = formatRHFFeilmeldinger(transformErrors({ agp: { perioder } }));
+      expect(result).toEqual([
+        { felt: 'agp.perioder.0.fom', text: 'Ugyldig fra dato' },
+        { felt: 'agp.perioder', text: 'Arbeidsgiverperioden kan ikke overstige 16 dager.' }
+      ]);
+    });
+
     it('should return undefined for empty errors object', () => {
       const errors = {};
       const result = transformErrors(errors);
@@ -72,6 +84,16 @@ describe('transformErrors', () => {
   });
 
   describe('Circular reference protection', () => {
+    it('keeps circular-reference protection when preserving employer-period root errors', () => {
+      const perioder: { root: { message: string }; perioder?: unknown } = {
+        root: { message: 'Arbeidsgiverperioden kan ikke overstige 16 dager.' }
+      };
+      perioder.perioder = perioder;
+      const result = transformErrors({ agp: { perioder } });
+      expect(result?.agp.perioder.root.message).toBe(perioder.root.message);
+      expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('Circular reference detected'));
+    });
+
     it('should handle circular references', () => {
       const obj: any = { field: { nested: {} } };
       obj.field.nested.circular = obj;

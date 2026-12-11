@@ -14,6 +14,8 @@ interface DatovelgerProps {
   disabled?: boolean;
   defaultMonth?: Date;
   error?: React.ReactNode;
+  inputRef?: React.Ref<HTMLInputElement>;
+  onBlur?: () => void;
 }
 
 export default function Datovelger({
@@ -26,7 +28,9 @@ export default function Datovelger({
   hideLabel,
   disabled,
   defaultMonth,
-  error
+  error,
+  inputRef,
+  onBlur
 }: Readonly<DatovelgerProps>) {
   if (!defaultSelected || !isValid(defaultSelected)) {
     defaultSelected = undefined;
@@ -86,6 +90,11 @@ export default function Datovelger({
       >
         <DatePicker.Input
           {...inputProps}
+          ref={inputRef}
+          onBlur={(event) => {
+            inputProps.onBlur?.(event);
+            onBlur?.();
+          }}
           label={label}
           id={id ? ensureValidHtmlId(id) : undefined}
           hideLabel={hideLabel}
