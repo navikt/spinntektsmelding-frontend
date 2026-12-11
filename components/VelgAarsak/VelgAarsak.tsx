@@ -33,12 +33,12 @@ export default function VelgAarsak({ legend, name, visNyeAlternativer = false }:
 
   const utvidedeKategorier = [
     {
-      value: SelvbestemtTypeConst.UtenArbeidsforhold,
+      value: SelvbestemtTypeConst.RapporteresIkkeIAaRegisteret,
       label: 'Arbeidsforholdet rapporteres ikke i Aa-registeret',
       description: 'For eksempel ambassadeansatte, fisker med hyre eller varig tilrettelagt arbeid i ordinær virksomhet'
     },
     {
-      value: SelvbestemtTypeConst.MedArbeidsforhold,
+      value: SelvbestemtTypeConst.IkkeISaksoversikten,
       label: 'Du skal endre innsendt inntektsmelding, men den ligger ikke tilgjengelig i saksoversikten'
     },
     {
@@ -46,7 +46,7 @@ export default function VelgAarsak({ legend, name, visNyeAlternativer = false }:
       label: 'Kontrollundersøkelse som varer mer enn 24 timer'
     },
     {
-      value: SelvbestemtTypeConst.Annet,
+      value: SelvbestemtTypeConst.IngenPasser,
       label: 'Ingen av situasjonene passer'
     }
   ];
@@ -120,8 +120,8 @@ export default function VelgAarsak({ legend, name, visNyeAlternativer = false }:
                 Den ansatte har sendt norsk eller utenlandsk søknad om sykepenger på papir
               </RadioCard>
               <RadioCard
-                value={SelvbestemtTypeConst.Behandlingsdager}
-                id={ensureValidHtmlId(field.name + '_Behandlingsdager')}
+                value={SelvbestemtTypeConst.KunBehandlingsdager}
+                id={ensureValidHtmlId(field.name + '_KunBehandlingsdager')}
               >
                 Arbeidsgiverperioden består kun av behandlingsdager
               </RadioCard>

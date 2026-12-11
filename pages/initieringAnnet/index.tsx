@@ -35,6 +35,7 @@ import InitieringPeriodevelger from '../../components/Initiering/InitieringPerio
 import initierMedArbeidsforhold from '../../utils/initierMedArbeidsforhold';
 import InitieringRefusjon from '../../components/Initiering/InitieringRefusjon';
 import ButtonBack from '../../components/Initiering/ButtonBack';
+import logEvent from '../../utils/logEvent';
 
 const InitieringAnnet: NextPage = () => {
   const sykmeldt = useBoundStore((state) => state.sykmeldt);
@@ -52,6 +53,15 @@ const InitieringAnnet: NextPage = () => {
   const methods = useForm<Skjema>({
     resolver: zodResolver(InitieringAnnetSkjemaSchema)
   });
+
+  const logSkjemaEvent = (message: string) => {
+    logEvent('skjemaspørsmål besvart', {
+      skjemanavn: 'InitieringAnnet',
+      skjemaId: 'InitieringAnnet',
+      spørsmål: 'Periodetype som er valgt',
+      svar: message
+    });
+  };
 
   const {
     register,
@@ -106,6 +116,7 @@ const InitieringAnnet: NextPage = () => {
   ) => {
     if (formData.forespurtSykepengePeriodeId !== 'andrePerioder') {
       if (formData.forespurtSykepengePeriodeId) {
+        logSkjemaEvent('Forespurt');
         router.push(`/${formData.forespurtSykepengePeriodeId}`);
       }
       return;
@@ -161,6 +172,7 @@ const InitieringAnnet: NextPage = () => {
       { ...validerteData, orgNavn },
       sykmeldingsperiode
     );
+    logSkjemaEvent('IkkeForespurt');
     router.push('/arbeidsgiverInitiertInnsending');
   };
 

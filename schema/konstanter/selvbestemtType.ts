@@ -15,7 +15,11 @@ export const SelvbestemtTypeConst = {
   Annet: 'Annet',
   ArbeidIHelg: 'ArbeidIHelg',
   Kontrollundersoekelse: 'Kontrollundersoekelse',
-  TilbakeEtterPermitering: 'TilbakeEtterPermitering'
+  TilbakeEtterPermitering: 'TilbakeEtterPermitering',
+  KunBehandlingsdager: 'KunBehandlingsdager',
+  RapporteresIkkeIAaRegisteret: 'RapporteresIkkeIAaRegisteret',
+  IkkeISaksoversikten: 'IkkeISaksoversikten',
+  IngenPasser: 'IngenPasser'
 } as const;
 
 export type SelvbestemtType = (typeof SelvbestemtTypeConst)[keyof typeof SelvbestemtTypeConst];
