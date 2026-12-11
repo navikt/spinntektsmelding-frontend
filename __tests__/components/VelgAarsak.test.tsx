@@ -76,7 +76,7 @@ describe('VelgAarsak', () => {
       ['Fraværet er under 16 dager og det er ikke fire ukers opptjeningstid', 'Under16DagerUtenOpptjeningstid'],
       ['Fraværet er over 16 dager når alle egenmeldingsdagene regnes med', 'Over16DagerMedEgenmeldingsdager'],
       ['Den ansatte har sendt norsk eller utenlandsk søknad om sykepenger på papir', 'PapirSoeknad'],
-      ['Arbeidsgiverperioden består kun av behandlingsdager', 'Behandlingsdager'],
+      ['Arbeidsgiverperioden består kun av behandlingsdager', 'KunBehandlingsdager'],
       [
         'Arbeidsgiverperioden består av en kombinasjon av behandlingsdager og annet sykefravær',
         'BehandlingsdagerMedAnnetSykefravaer'
@@ -100,11 +100,11 @@ describe('VelgAarsak', () => {
     const alternativer = [
       [
         'Du skal endre innsendt inntektsmelding, men den ligger ikke tilgjengelig i saksoversikten',
-        'MedArbeidsforhold'
+        'IkkeISaksoversikten'
       ],
-      ['Arbeidsforholdet rapporteres ikke i Aa-registeret', 'UtenArbeidsforhold'],
+      ['Arbeidsforholdet rapporteres ikke i Aa-registeret', 'RapporteresIkkeIAaRegisteret'],
       ['Kontrollundersøkelse som varer mer enn 24 timer', 'Kontrollundersoekelse'],
-      ['Ingen av situasjonene passer', 'Annet']
+      ['Ingen av situasjonene passer', 'IngenPasser']
     ];
     const antallHovedalternativer = screen.getAllByRole('radio').length;
     const visFlere = screen.getByRole('button', { name: `Vis flere situasjoner (${alternativer.length})` });
