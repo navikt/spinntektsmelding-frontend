@@ -15,6 +15,9 @@ export default function formatRHFFeilmeldinger(validationResult: any): Feilmeldi
         }
         seen.push(val);
       }
+      if (Array.isArray(val) && Object.hasOwn(val, 'root')) {
+        return { ...val };
+      }
       return val;
     })
   );
@@ -32,7 +35,7 @@ function traverseAndFindMessages(obj: any, path: string[] = []): Feilmelding[] {
       } else if ((key === 'message' || key === 'error') && typeof obj[key] === 'string') {
         messages.push({
           text: obj['error'] ?? obj['message'],
-          felt: path.join('.')
+          felt: path.join('.') === 'agp.perioder.root' ? 'agp.perioder' : path.join('.')
         } as Feilmelding);
       }
     }

@@ -88,7 +88,7 @@ vi.mock('../../utils/fetchArbeidsforhold', () => ({
 
 vi.mock('../../state/useBoundStore', () => ({
   __esModule: true,
-  default: vi.fn(),
+  default: Object.assign(vi.fn(), { getState: vi.fn(() => createMockState()) }),
   useBoundStore: vi.fn()
 }));
 
@@ -250,7 +250,7 @@ describe('Home Page', () => {
       const perioder = [{ fom: '2026-11-05', tom: '2026-11-05' }];
 
       act(() => {
-        observedForm.setValue('agp.perioder', perioder);
+        observedForm.resetField('agp.perioder', { defaultValue: perioder });
         observedForm.setValue('agp.redusertLoennIAgp', { begrunnelse: null });
         observedForm.setError('agp.redusertLoennIAgp.begrunnelse', { type: 'manual', message: 'Required' });
         observedForm.setError('agp.perioder', { type: 'manual', message: 'Choose periods' });
@@ -714,6 +714,63 @@ describe('Home Page', () => {
   });
 
   describe('kvitteringData useEffects', () => {
+    it.each([true, false])('ignores stale receipt periods outside editing with dataFraBackend=%s', (dataFraBackend) => {
+      const perioder = [{ fom: '2023-02-20', tom: '2023-03-07' }];
+      const mockState = createMockState({
+        skjemastatus: SkjemaStatus.SELVBESTEMT,
+        avsender: { tlf: '12345678', orgnr: '' },
+        arbeidsgiverperioder: perioder.map((periode) => ({
+          id: 'periode-1',
+          fom: parseIsoDate(periode.fom),
+          tom: parseIsoDate(periode.tom)
+        })),
+        kvitteringData: { agp: { perioder: [{ fom: '2022-01-01', tom: '2022-01-16' }] } }
+      });
+      (useBoundStore as unknown as Mock).mockImplementation((stateFn) => stateFn(mockState));
+
+      render(
+        <Home
+          {...defaultHomeProps}
+          slug='arbeidsgiverInitiertInnsending'
+          erEndringFraKvittering={false}
+          dataFraBackend={dataFraBackend}
+        />
+      );
+
+      expect(observedForm.getValues('agp.perioder')).toEqual(perioder);
+      expect(observedForm.formState.isDirty).toBe(false);
+    });
+
+    it.each([
+      { navn: 'submitted periods', perioder: [{ fom: '2023-02-22', tom: '2023-03-09' }] },
+      { navn: 'explicitly empty periods', perioder: [] },
+      { navn: 'original periods when receipt periods are missing', perioder: undefined }
+    ])('initializes editing with $navn', ({ perioder }) => {
+      const opprinneligePerioder = [{ fom: '2023-02-20', tom: '2023-03-07' }];
+      const mockState = createMockState({
+        avsender: { tlf: '12345678', orgnr: '' },
+        arbeidsgiverperioder: opprinneligePerioder.map((periode, index) => ({
+          id: `periode-${index}`,
+          fom: parseIsoDate(periode.fom),
+          tom: parseIsoDate(periode.tom)
+        })),
+        kvitteringData: { agp: { perioder } }
+      });
+      (useBoundStore as unknown as Mock).mockImplementation((stateFn) => stateFn(mockState));
+
+      render(
+        <Home
+          {...defaultHomeProps}
+          slug='550e8400-e29b-41d4-a716-446655440000'
+          erEndringFraKvittering={true}
+          dataFraBackend={false}
+        />
+      );
+
+      expect(observedForm.getValues('agp.perioder')).toEqual(perioder ?? opprinneligePerioder);
+      expect(observedForm.formState.isDirty).toBe(false);
+    });
+
     it.each([
       { harLikLoenn: true, erSykmeldtFraAlle: false, forventetLikLoenn: 'Ja', forventetSykmeldtFraAlle: 'Nei' },
       { harLikLoenn: false, erSykmeldtFraAlle: true, forventetLikLoenn: 'Nei', forventetSykmeldtFraAlle: 'Ja' }

@@ -16,6 +16,51 @@ const storeData = {
   visGeneriskKvittering: false
 };
 
+describe('useKvitteringData arbeidsgiverperioder', () => {
+  const opprinneligePerioder = [{ fom: '2024-06-01', tom: '2024-06-16' }];
+
+  it.each([
+    { navn: 'submitted periods', perioder: [{ fom: '2024-06-03', tom: '2024-06-18' }] },
+    { navn: 'explicitly empty periods', perioder: [] },
+    { navn: 'original periods when no receipt is stored', perioder: undefined }
+  ])('uses $navn', ({ perioder }) => {
+    const { result } = renderHook(() =>
+      useKvitteringData({
+        dataFraBackend: false,
+        kvittering: null,
+        storeData: {
+          ...storeData,
+          arbeidsgiverperioder: opprinneligePerioder.map((periode, index) => ({
+            id: `periode-${index}`,
+            fom: parseIsoDate(periode.fom),
+            tom: parseIsoDate(periode.tom)
+          })),
+          kvitteringData:
+            perioder === undefined
+              ? undefined
+              : {
+                  forespoerselId: '550e8400-e29b-41d4-a716-446655440000',
+                  avsenderTlf: '12345678',
+                  agp: { perioder, redusertLoennIAgp: null },
+                  inntekt: null,
+                  refusjon: null,
+                  naturalytelser: [],
+                  flereArbeidsforhold: null
+                }
+        }
+      })
+    );
+
+    expect(result.current.arbeidsgiverperioder).toEqual(
+      (perioder ?? opprinneligePerioder).map((periode, index) => ({
+        id: `periode-${index}`,
+        fom: parseIsoDate(periode.fom),
+        tom: parseIsoDate(periode.tom)
+      }))
+    );
+  });
+});
+
 describe('useKvitteringData refusjon', () => {
   const skjema = {
     forespoerselId: '550e8400-e29b-41d4-a716-446655440000',

@@ -116,6 +116,36 @@
   grid-template-rows: [title] min-content[select];
 }
 
+@media screen and (min-width: 501px) {
+  .aarsaksrad {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, auto);
+    grid-template-rows: auto auto auto;
+    row-gap: var(--ax-space-8);
+    align-items: start;
+  }
+
+  .aarsaksrad > .bruttoinntektendringsbeloep,
+  .aarsaksrad > .selectEndringBruttoinntektWrapper,
+  .aarsaksrad > .selectEndringBruttoinntektWrapper > div {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: 1 / span 3;
+    row-gap: inherit;
+    min-width: 0;
+  }
+
+  .slettHandling,
+  .tilbakestillHandling {
+    grid-row: 2;
+  }
+
+  .aarsaksrad .kontrollerknapp {
+    margin-top: 0;
+  }
+}
+
 @media screen and (max-width: 500px) {
   .endremaaanedsinntekt {
     display: grid;
@@ -127,6 +157,10 @@
     padding: 0.5rem;
     box-shadow: 0.25rem 0.25rem 0.25rem var(--ax-bg-neutral-soft);
     margin: 0.25rem 0;
+  }
+
+  .aarsaksrad {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .bruttoinntektendringsbeloep {
@@ -149,6 +183,15 @@
   .kontrollerknapp {
     grid-area: tilbakestill;
     margin-top: 0;
+    justify-self: end;
+  }
+
+  .slettHandling {
+    grid-area: slett;
+  }
+
+  .tilbakestillHandling {
+    grid-area: tilbakestill;
     justify-self: end;
   }
 }

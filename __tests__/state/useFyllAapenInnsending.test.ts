@@ -30,6 +30,7 @@ const mockSkjema: SkjemaData = {
   avsenderTlf: '12345678',
   // aarsakInnsending: 'Ny',
   agp: {
+    perioder: [{ fom: '2023-02-17', tom: '2023-03-04' }],
     redusertLoennIAgp: {
       beloep: 99999,
       begrunnelse: 'StreikEllerLockout'
@@ -59,6 +60,25 @@ function fetchMock() {
 }
 
 describe('useFyllAapenInnsending', () => {
+  it('uses RHF periods even when bootstrap periods differ', () => {
+    useBoundStore.setState({
+      sykmeldingsperioder: [{ id: 'syk', fom: parseIsoDate('2026-01-01'), tom: parseIsoDate('2026-02-20') }],
+      egenmeldingsperioder: [],
+      arbeidsgiverperioder: [{ id: 'bootstrap', fom: parseIsoDate('2026-02-01'), tom: parseIsoDate('2026-02-16') }],
+      skjaeringstidspunkt: parseIsoDate('2026-01-01'),
+      sykmeldt: { fnr: '25087327879', navn: 'Test' },
+      avsender: { orgnr: '911206722', tlf: '12345678' },
+      vedtaksperiodeId: '8d50ef20-37b5-4829-ad83-56219e70b375'
+    });
+    const { result } = renderHook(() => useFyllAapenInnsending());
+    const perioder = [{ fom: '2026-01-01', tom: '2026-01-16' }];
+    const innsending = result.current({ ...mockSkjema, agp: { perioder } }, 'MedArbeidsforhold', false);
+    expect(innsending.success).toBe(true);
+    if (!innsending.success) throw innsending.error;
+    expect(innsending.data.agp?.perioder).toEqual(perioder);
+    expect(innsending.data.inntekt?.inntektsdato).toBe('2026-01-01');
+  });
+
   beforeEach(() => {
     useBoundStore.setState(initialState, true);
     vi.spyOn(global, 'fetch').mockImplementation(fetchMock);

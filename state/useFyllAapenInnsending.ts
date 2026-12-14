@@ -17,6 +17,7 @@ import { HovedskjemaSchema } from '../schema/HovedskjemaSchema';
 import isValidUUID from '../utils/isValidUUID';
 import { TypeArbeidsforholdSchema } from '../schema/TypeArbeidsforholdSchema';
 import { SelvbestemtType } from '../schema/konstanter/selvbestemtType';
+import { tilDatoperioder } from '../utils/arbeidsgiverperioder';
 
 export default function useFyllAapenInnsending() {
   type SkjemaData = z.infer<typeof HovedskjemaSchema>;
@@ -30,7 +31,6 @@ export default function useFyllAapenInnsending() {
       avsender,
       setInnsenderTelefon,
       initNaturalytelser,
-      arbeidsgiverperioder,
       arbeidsgiverperiodeDisabled,
       skjaeringstidspunkt,
       vedtaksperiodeId,
@@ -41,6 +41,7 @@ export default function useFyllAapenInnsending() {
     } = useBoundStore.getState();
 
     const perioder = concatPerioder(sykmeldingsperioder, egenmeldingsperioder);
+    const arbeidsgiverperioder = arbeidsgiverperiodeDisabled ? [] : tilDatoperioder(skjemaData.agp?.perioder);
 
     const innsendbarArbeidsgiverperioder: Array<SendtPeriode> | [] = finnInnsendbareArbeidsgiverperioder(
       arbeidsgiverperioder,
@@ -71,7 +72,7 @@ export default function useFyllAapenInnsending() {
 
     initNaturalytelser(skjemaData.inntekt?.naturalytelser);
 
-    const formattedAgpPerioder = arbeidsgiverperiodeDisabled ? [] : getFormattedAgpPerioder(arbeidsgiverperioder);
+    const formattedAgpPerioder = arbeidsgiverperiodeDisabled ? [] : (skjemaData.agp?.perioder ?? []);
 
     let arbeidsforholdType: ArbeidsforholdType = {
       type: 'MedArbeidsforhold',
@@ -139,13 +140,6 @@ export default function useFyllAapenInnsending() {
 
     return innsending;
   };
-}
-
-function getFormattedAgpPerioder(arbeidsgiverperioder: Periode[] | undefined) {
-  return (arbeidsgiverperioder ?? []).map((periode) => ({
-    fom: formatDateForSubmit(periode.fom),
-    tom: formatDateForSubmit(periode.tom)
-  }));
 }
 
 export function skalSendeArbeidsgiverperiode(begrunnelse?: Begrunnelse, perioder?: Periode[]): boolean {

@@ -28,6 +28,43 @@ test.describe('Utfylling og innsending av skjema – endre lønn og refusjon', (
     await page.goto(baseUrl);
   });
 
+  test('flukter utbetalt beløp og begrunnelse når etiketten brytes', async ({ page }) => {
+    const formPage = new FormPage(page);
+    await page.setViewportSize({ width: 700, height: 900 });
+    await formPage.checkRadioButton('Betaler arbeidsgiver ut full lønn i arbeidsgiverperioden?', 'Nei');
+    await formPage.fillInput('Utbetalt under arbeidsgiverperiode', '0');
+
+    const beloep = await formPage.getInput('Utbetalt under arbeidsgiverperiode');
+    const begrunnelse = page.getByRole('combobox', {
+      name: 'Velg begrunnelse for ingen eller redusert utbetaling'
+    });
+    const etikett = page.getByText('Velg begrunnelse for ingen eller redusert utbetaling', { exact: true });
+    const etikettHoyde = await etikett.evaluate((element) => ({
+      hoyde: element.getBoundingClientRect().height,
+      linjehoyde: Number.parseFloat(getComputedStyle(element).lineHeight)
+    }));
+    expect(etikettHoyde.hoyde).toBeGreaterThan(etikettHoyde.linjehoyde);
+
+    for (const visFeil of [false, true]) {
+      if (visFeil) {
+        await formPage.clickButton('Send');
+        await expect(begrunnelse).toHaveAttribute('aria-invalid', 'true');
+      }
+
+      const beloepBoks = await beloep.boundingBox();
+      const begrunnelseBoks = await begrunnelse.boundingBox();
+      if (!beloepBoks || !begrunnelseBoks) throw new Error('Utbetalingsfeltene er ikke synlige');
+      expect(beloepBoks.y).toBeCloseTo(begrunnelseBoks.y, 1);
+      expect(beloepBoks.height).toBeCloseTo(begrunnelseBoks.height, 1);
+    }
+
+    await formPage.selectOption(
+      'Velg begrunnelse for ingen eller redusert utbetaling',
+      'Arbeidsforholdet er avsluttet'
+    );
+    await expect(begrunnelse).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
   test('refusjon uten perioder', async ({ page }) => {
     const formPage = new FormPage(page);
 

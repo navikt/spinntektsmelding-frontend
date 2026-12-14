@@ -20,12 +20,14 @@ interface FravaerEnkeltAnsattforholdProps {
   setIsDirtyForm: (dirty: boolean) => void;
   fravaerPerioder?: Array<Periode>;
   skjemastatus?: SkjemaStatus;
+  onFravaersperiodeEndret?: () => void;
 }
 
 export default function FravaerEnkeltAnsattforhold({
   fravaerPerioder,
   skjemastatus,
-  setIsDirtyForm
+  setIsDirtyForm,
+  onFravaersperiodeEndret
 }: Readonly<FravaerEnkeltAnsattforholdProps>) {
   const [requestEndreSykmelding, setRequestEndreSykmelding] = useState<boolean>(false);
   const slettFravaersperiode = useBoundStore((state) => state.slettFravaersperiode);
@@ -90,7 +92,10 @@ export default function FravaerEnkeltAnsattforhold({
               tomTekst='Til'
               tomID={ensureValidHtmlId(`sykmeldingsperioder.${periodeIndex}.tom`)}
               tomError={feilmeldinger[`sykmeldingsperioder.${periodeIndex}.tom`] ?? ''}
-              onRangeChange={(oppdatertPeriode) => setFravaersperiodeDato?.(periode.id, oppdatertPeriode)}
+              onRangeChange={(oppdatertPeriode) => {
+                setFravaersperiodeDato(periode.id, oppdatertPeriode);
+                onFravaersperiodeEndret?.();
+              }}
               defaultRange={periode}
               kanSlettes={periodeIndex > 0}
               periodeId={periode.id}

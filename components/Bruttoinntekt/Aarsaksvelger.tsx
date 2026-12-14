@@ -63,7 +63,7 @@ export default function Aarsaksvelger({
     <div className={lokalStyling.endremaaanedsinntektwrapper}>
       {fields?.map((aarsak, key) => (
         <Fragment key={aarsak.id}>
-          <div className={lokalStyling.endremaaanedsinntekt}>
+          <div className={`${lokalStyling.endremaaanedsinntekt} ${lokalStyling.aarsaksrad}`}>
             {key === 0 && (
               <NumberField
                 label={`Månedslønn ${formatDate(bestemmendeFravaersdag)}`}
@@ -85,7 +85,7 @@ export default function Aarsaksvelger({
               />
             </div>
 
-            <div>
+            <div className={lokalStyling.slettHandling}>
               <ButtonSlette
                 className={lokalStyling.kontrollerknapp}
                 onClick={() => slettEndringsaarsak(key)}
@@ -93,7 +93,7 @@ export default function Aarsaksvelger({
               />
             </div>
             {!kanIkkeTilbakestilles && key === 0 && (
-              <div>
+              <div className={lokalStyling.tilbakestillHandling}>
                 <ButtonTilbakestill className={lokalStyling.kontrollerknapp} onClick={handleResetMaanedsinntekt} />
               </div>
             )}

@@ -3,9 +3,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import { axe } from 'jest-axe';
-import { FormProvider, useForm } from 'react-hook-form';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { Behandlingsdager } from '../../components/Behandlingsdager/Behandlingsdager';
-import parseIsoDate from '../../utils/parseIsoDate';
 import useBoundStore from '../../state/useBoundStore';
 
 vi.mock('../../state/useBoundStore', () => ({
@@ -30,7 +29,17 @@ function TestWrapper({
       }
     }
   });
-  return <FormProvider {...methods}>{children}</FormProvider>;
+  return (
+    <FormProvider {...methods}>
+      {children}
+      <Perioder />
+    </FormProvider>
+  );
+}
+
+function Perioder() {
+  const perioder = useWatch({ name: 'agp.perioder' });
+  return <output data-testid='perioder'>{JSON.stringify(perioder)}</output>;
 }
 
 describe('Behandlingsdager', () => {
@@ -47,7 +56,7 @@ describe('Behandlingsdager', () => {
         <Behandlingsdager />
       </TestWrapper>
     );
-    expect(container.firstChild).toBeNull();
+    expect(container.querySelector('fieldset')).toBeNull();
   });
 
   it('renders nothing when behandlingsdager is an empty array', () => {
@@ -56,7 +65,7 @@ describe('Behandlingsdager', () => {
         <Behandlingsdager behandlingsdager={[]} />
       </TestWrapper>
     );
-    expect(container.firstChild).toBeNull();
+    expect(container.querySelector('fieldset')).toBeNull();
   });
 
   it('renders a heading and formatted dates', () => {
@@ -80,18 +89,9 @@ describe('Behandlingsdager', () => {
 
   it('renders a heading and formatted dates and arbeidsgiverperioder', () => {
     const dates = ['2023-02-01', '2023-01-15', '2023-01-01', '2023-02-15', '2023-02-07'];
-    const agp = [
-      { fom: parseIsoDate('2023-02-01') },
-      { fom: parseIsoDate('2023-01-01') },
-      { fom: parseIsoDate('2023-01-15') },
-      { fom: parseIsoDate('2023-02-07') }
-    ];
     render(
       <TestWrapper>
-        <Behandlingsdager
-          behandlingsdager={dates}
-          arbeidsgiverperioder={agp as React.ComponentProps<typeof Behandlingsdager>['arbeidsgiverperioder']}
-        />
+        <Behandlingsdager behandlingsdager={dates} />
       </TestWrapper>
     );
 
@@ -121,7 +121,7 @@ describe('Behandlingsdager', () => {
     });
   });
 
-  it('updates the store when a day is selected', async () => {
+  it('updates RHF without updating bootstrap state when a day is selected', async () => {
     const dates = ['2023-02-01', '2023-01-15', '2023-01-01'];
     render(
       <TestWrapper>
@@ -132,17 +132,10 @@ describe('Behandlingsdager', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: '01.02.2023' }));
 
     await waitFor(() => {
-      expect(mockSetArbeidsgiverperioder).toHaveBeenCalled();
+      expect(screen.getByTestId('perioder')).toHaveTextContent('[{"fom":"2023-02-01","tom":"2023-02-01"}]');
     });
 
-    const perioder = mockSetArbeidsgiverperioder.mock.calls.at(-1)?.[0];
-    expect(perioder).toEqual([
-      {
-        fom: parseIsoDate('2023-02-01'),
-        tom: parseIsoDate('2023-02-01'),
-        id: '2023-02-01-2023-02-01'
-      }
-    ]);
+    expect(mockSetArbeidsgiverperioder).not.toHaveBeenCalled();
   });
 
   it('reflects the selected day in the checkbox state', async () => {
@@ -163,7 +156,7 @@ describe('Behandlingsdager', () => {
     });
   });
 
-  it('does not update the store when the last selected day is deselected', async () => {
+  it('clears RHF when the last selected day is deselected', async () => {
     const dates = ['2023-02-01', '2023-01-15', '2023-01-01'];
     render(
       <TestWrapper>
@@ -174,12 +167,13 @@ describe('Behandlingsdager', () => {
     const checkbox = screen.getByRole('checkbox', { name: '01.02.2023' });
 
     await userEvent.click(checkbox);
-    await waitFor(() => expect(mockSetArbeidsgiverperioder).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByTestId('perioder')).toHaveTextContent('2023-02-01'));
 
     mockSetArbeidsgiverperioder.mockClear();
 
     await userEvent.click(checkbox);
     await waitFor(() => expect(checkbox).not.toBeChecked());
+    expect(screen.getByTestId('perioder')).toHaveTextContent('[]');
 
     expect(mockSetArbeidsgiverperioder).not.toHaveBeenCalled();
   });

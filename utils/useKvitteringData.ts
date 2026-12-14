@@ -39,7 +39,7 @@ export function useKvitteringData({
     if (!dataFraBackend) {
       return lagKvitteringVisning({
         sykmeldingsperioder,
-        arbeidsgiverperioder,
+        arbeidsgiverperioder: kvitteringData?.agp?.perioder ?? arbeidsgiverperioder,
         inntektBeloep: bruttoinntekt.bruttoInntekt,
         endringAarsaker: bruttoinntekt.endringAarsaker,
         bestemmendeFravaersdag: kvitteringData ? kvitteringData.inntekt?.inntektsdato : gammeltSkjaeringstidspunkt,
