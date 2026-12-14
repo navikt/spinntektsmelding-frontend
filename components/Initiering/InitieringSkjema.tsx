@@ -76,6 +76,7 @@ export default function InitieringSkjema({
       case SelvbestemtTypeConst.PapirSoeknad:
       case SelvbestemtTypeConst.UtenArbeidsforhold:
       case SelvbestemtTypeConst.RapporteresIkkeIAaRegisteret:
+      case SelvbestemtTypeConst.IngenPasser:
       case SelvbestemtTypeConst.Annet:
         setAarsakSelvbestemtInnsending(SelvbestemtTypeConst.UtenArbeidsforhold);
         router.push('/initieringFritatt', { scroll: false });
@@ -89,7 +90,6 @@ export default function InitieringSkjema({
         setAarsakSelvbestemtInnsending(SelvbestemtTypeConst.Behandlingsdager);
         router.push('/initieringBehandlingsdager', { scroll: false });
         return;
-      case SelvbestemtTypeConst.IngenPasser:
       case SelvbestemtTypeConst.IkkeISaksoversikten:
       case SelvbestemtTypeConst.BehandlingsdagerMedAnnetSykefravaer:
       case SelvbestemtTypeConst.MedArbeidsforhold:
