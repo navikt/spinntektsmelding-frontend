@@ -251,7 +251,7 @@ const InitieringFritatt: NextPage = () => {
     ) {
       if (formData.forespurtSykepengePeriodeId) {
         const forespurt = forespoersler.find(
-          (periode) => periode.vedtaksperiodeId === formData.forespurtSykepengePeriodeId
+          (periode) => periode.forespoerselId === formData.forespurtSykepengePeriodeId
         );
         if (forespurt?.erBesvart) {
           logSkjemaEvent('Kvittering');
