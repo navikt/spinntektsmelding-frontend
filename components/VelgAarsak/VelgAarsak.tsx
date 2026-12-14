@@ -155,7 +155,7 @@ export default function VelgAarsak({ legend, name, visNyeAlternativer = false }:
                     {kategori.label}
                   </RadioCard>
                 ))}
-              {field.value === SelvbestemtTypeConst.Annet && <SurveyIngenPasser />}
+              {field.value === SelvbestemtTypeConst.IngenPasser && <SurveyIngenPasser />}
               <Button
                 type='button'
                 variant='tertiary'
