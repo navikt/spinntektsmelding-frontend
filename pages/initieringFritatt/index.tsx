@@ -250,7 +250,14 @@ const InitieringFritatt: NextPage = () => {
       formData.forespurtSykepengePeriodeId !== 'andrePerioder'
     ) {
       if (formData.forespurtSykepengePeriodeId) {
-        logSkjemaEvent('Forespurt');
+        const forespurt = forespoersler.find(
+          (periode) => periode.forespoerselId === formData.forespurtSykepengePeriodeId
+        );
+        if (forespurt?.erBesvart) {
+          logSkjemaEvent('Kvittering');
+        } else {
+          logSkjemaEvent('Forespurt');
+        }
         router.push(`/${formData.forespurtSykepengePeriodeId}`);
       }
       return;
