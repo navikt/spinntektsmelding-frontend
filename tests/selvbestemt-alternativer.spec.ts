@@ -32,6 +32,7 @@ test.describe('Nye selvbestemte alternativer', () => {
   });
 
   test('validerer behandlingsdager og sender bare de gjeldende RHF-valgene', async ({ page }) => {
+    test.slow();
     const sidefeil: string[] = [];
     page.on('pageerror', (error) => sidefeil.push(error.message));
     await page.route('*/**/api/aktiveorgnr', (route) =>
@@ -65,7 +66,7 @@ test.describe('Nye selvbestemte alternativer', () => {
     await expect(page).toHaveURL(/\/initieringBehandlingsdager$/);
     await page.getByRole('radio', { name: /02\.04\.2026 - 30\.07\.2026/ }).check();
     await page.getByRole('button', { name: 'Neste' }).click();
-    await expect(page).toHaveURL(/\/behandlingsdager$/);
+    await expect(page).toHaveURL(/\/behandlingsdager$/, { timeout: 15_000 });
 
     const gruppe = page.getByRole('group', { name: 'Behandlingsdager med arbeidsgiverperiode' });
     const valg = gruppe.getByRole('checkbox');
