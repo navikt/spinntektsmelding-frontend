@@ -45,7 +45,7 @@
     "pino-socket": "8.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-hook-form": "7.92.0",
+    "react-hook-form": "7.93.0",
     "swr": "2.5.1",
     "unleash-client": "6.12.2",
     "use-sync-external-store": "1.7.0",
