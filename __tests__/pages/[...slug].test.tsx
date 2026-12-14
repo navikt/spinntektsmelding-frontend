@@ -636,7 +636,7 @@ describe('Home Page', () => {
     });
   });
 
-  it('opens HentingAvDataFeilet modal when skjemaFeilet is true', async () => {
+  it('keeps the fetch-failure dialog closed when only a previous receipt failed', () => {
     (useBoundStore as unknown as Mock).mockImplementation((stateFn) =>
       stateFn(
         createMockState({
@@ -647,7 +647,9 @@ describe('Home Page', () => {
 
     render(<Home {...defaultHomeProps} slug='123' erEndringFraKvittering={false} />);
 
-    expect(await screen.findByRole('dialog', { name: 'Henting av data til inntektsmeldingen feilet.' })).toBeVisible();
+    expect(
+      screen.queryByRole('dialog', { name: 'Henting av data til inntektsmeldingen feilet.' })
+    ).not.toBeInTheDocument();
   });
 
   it.each([403, 500, 502, 503])('opens the fetch-failure dialog for initial status %s', async (forespurtStatus) => {
