@@ -657,7 +657,7 @@ describe('Home Page', () => {
     render(<Home {...defaultHomeProps} slug='123' erEndringFraKvittering={false} forespurtStatus={403} />);
 
     expect(await screen.findByRole('dialog', { name: 'Du har ikke tilgang til denne forespørselen' })).toBeVisible();
-    expect(screen.getByText(/sjekk med den som administrerer tilganger i Altinn/)).toBeVisible();
+    expect(screen.getByText(/Sjekk at du har riktige tilganger i Altinn/)).toBeVisible();
     expect(screen.queryByText('Vennligst prøv igjen ved en senere anledning.')).not.toBeInTheDocument();
   });
 
