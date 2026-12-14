@@ -241,7 +241,6 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
   const foreslaattBestemmendeFravaersdag = useBoundStore((state) => state.foreslaattBestemmendeFravaersdag);
   const sykmeldingsperioder = useBoundStore((state) => state.sykmeldingsperioder);
   const egenmeldingsperioder = useBoundStore((state) => state.egenmeldingsperioder);
-  const skjemaFeilet = useBoundStore((state) => state.skjemaFeilet);
   const [skjemastatus, inngangFraKvittering] = useBoundStore(
     useShallow((state) => [state.skjemastatus, state.inngangFraKvittering])
   );
@@ -937,7 +936,8 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
         </FormProvider>
         <IngenTilgang open={ingenTilgangOpen} handleCloseModal={() => setIngenTilgangOpen(false)} />
         <HentingAvDataFeilet
-          open={skjemaFeilet || (forespurtStatus !== undefined && forespurtStatus >= 400)}
+          open={forespurtStatus !== undefined && forespurtStatus >= 400}
+          manglerTilgang={forespurtStatus === 403}
           handleCloseModal={lukkHentingFeiletModal}
         />
       </PageContent>

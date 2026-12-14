@@ -126,6 +126,7 @@ const createMockState = <Overrides extends object>(overrides: Overrides = {} as 
 
 (useBoundStore as unknown as Mock).mockImplementation((stateFn) => stateFn(createMockState()));
 
+// cspell:ignore testid
 // Mock all required UI components
 vi.mock('../../components/BannerUtenVelger/BannerUtenVelger', () => ({
   default: ({ tittelMedUnderTittel }: { tittelMedUnderTittel: string }) => (
@@ -636,7 +637,7 @@ describe('Home Page', () => {
     });
   });
 
-  it('opens HentingAvDataFeilet modal when skjemaFeilet is true', async () => {
+  it('keeps the fetch-failure dialog closed when only a previous receipt failed', () => {
     (useBoundStore as unknown as Mock).mockImplementation((stateFn) =>
       stateFn(
         createMockState({
@@ -647,10 +648,20 @@ describe('Home Page', () => {
 
     render(<Home {...defaultHomeProps} slug='123' erEndringFraKvittering={false} />);
 
-    expect(await screen.findByRole('dialog', { name: 'Henting av data til inntektsmeldingen feilet.' })).toBeVisible();
+    expect(
+      screen.queryByRole('dialog', { name: 'Henting av data til inntektsmeldingen feilet.' })
+    ).not.toBeInTheDocument();
   });
 
-  it.each([403, 500, 502, 503])('opens the fetch-failure dialog for initial status %s', async (forespurtStatus) => {
+  it('explains that access was denied when the request returns 403', async () => {
+    render(<Home {...defaultHomeProps} slug='123' erEndringFraKvittering={false} forespurtStatus={403} />);
+
+    expect(await screen.findByRole('dialog', { name: 'Du har ikke tilgang til denne forespørselen' })).toBeVisible();
+    expect(screen.getByText(/Sjekk at du har riktige tilganger i Altinn/)).toBeVisible();
+    expect(screen.queryByText('Vennligst prøv igjen ved en senere anledning.')).not.toBeInTheDocument();
+  });
+
+  it.each([500, 502, 503])('opens the fetch-failure dialog for initial status %s', async (forespurtStatus) => {
     render(<Home {...defaultHomeProps} slug='123' erEndringFraKvittering={false} forespurtStatus={forespurtStatus} />);
 
     expect(await screen.findByRole('dialog', { name: 'Henting av data til inntektsmeldingen feilet.' })).toBeVisible();
