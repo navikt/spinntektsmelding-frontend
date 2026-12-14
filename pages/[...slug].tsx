@@ -937,6 +937,7 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
         <IngenTilgang open={ingenTilgangOpen} handleCloseModal={() => setIngenTilgangOpen(false)} />
         <HentingAvDataFeilet
           open={forespurtStatus !== undefined && forespurtStatus >= 400}
+          manglerTilgang={forespurtStatus === 403}
           handleCloseModal={lukkHentingFeiletModal}
         />
       </PageContent>
