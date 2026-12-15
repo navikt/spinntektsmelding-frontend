@@ -15,7 +15,7 @@ export const SelvbestemtTypeConst = {
   Annet: 'Annet',
   ArbeidIHelg: 'ArbeidIHelg',
   Kontrollundersoekelse: 'Kontrollundersoekelse',
-  TilbakeEtterPermitering: 'TilbakeEtterPermitering',
+  TilbakeEtterPermittering: 'TilbakeEtterPermittering',
   KunBehandlingsdager: 'KunBehandlingsdager',
   RapporteresIkkeIAaRegisteret: 'RapporteresIkkeIAaRegisteret',
   IkkeISaksoversikten: 'IkkeISaksoversikten',

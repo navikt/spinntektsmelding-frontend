@@ -79,7 +79,7 @@ describe('EndringAarsakVisning', () => {
     expect(await screen.findByText(/15.12.2025/)).toBeInTheDocument();
   });
 
-  it('should show permitering data.', async () => {
+  it('should show permittering data.', async () => {
     const perioder = [
       { fom: '2025-11-10', tom: '2025-11-15' },
       { fom: '2025-12-10', tom: '2025-12-15' }
