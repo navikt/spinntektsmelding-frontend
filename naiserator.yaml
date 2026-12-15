@@ -56,7 +56,6 @@ spec:
     outbound:
       external:
         - host: '{{{outbound-external-host}}}'
-        - host: helsearbeidsgiver-unleash-api.nav.cloud.nais.io
       rules:
         - application: flexjar-backend
           namespace: flex
@@ -83,13 +82,9 @@ spec:
       value: '{{{umamiWebsiteId}}}'
     - name: NEXT_PUBLIC_UMAMI_DATA_DOMAINS
       value: '{{{umamiDataDomains}}}'
-    - name: UNLEASH_SERVER_API_URL
-      value: 'https://helsearbeidsgiver-unleash-api.nav.cloud.nais.io/api'
     - name: LUMI_API_HOST
       value: '{{{lumi-api-host}}}'
     - name: LUMI_AUDIENCE
       value: '{{{lumi-audience}}}'
     - name: LUMI_FEEDBACK_PATH
       value: '{{{lumi-feedback-path}}}'
-  envFrom:
-    - secret: spinntektsmelding-frontend-unleash-api-token

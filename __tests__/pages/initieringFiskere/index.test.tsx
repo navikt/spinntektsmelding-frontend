@@ -69,7 +69,9 @@ describe('InitieringFiskere page', () => {
     // simulate hook not returned yet
     (useMineTilganger as unknown as Mock).mockReturnValue({ data: undefined, error: undefined });
     render(<InitieringFritatt />);
-    expect(screen.getByText(/Opprett inntektsmelding for et sykefravær/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Hvorfor må du sende inn inntektsmelding uten at Nav har bedt om det?' })
+    ).toBeInTheDocument();
   });
 
   it('renders select and validates required fields', async () => {

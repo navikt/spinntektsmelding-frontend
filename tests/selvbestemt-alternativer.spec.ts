@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { FormPage } from './utils/formPage';
 import behandlingssoeknader from '../mockdata/sp-behandlingsdager-forespoersel.json';
 
-test.describe('Nye selvbestemte alternativer', () => {
+test.describe('Selvbestemte alternativer', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('*/**/api/logger', (route) =>
       route.fulfill({ status: 200, contentType: 'text/plain', body: 'OK' })
@@ -10,7 +10,7 @@ test.describe('Nye selvbestemte alternativer', () => {
     await page.goto('http://localhost:3000/im-dialog/initiering');
   });
 
-  test('viser nye valg og beholder valgt utvidet situasjon når listen lukkes', async ({ page }) => {
+  test('beholder valgt utvidet situasjon når listen lukkes', async ({ page }) => {
     const formPage = new FormPage(page);
     const group = page.getByRole('radiogroup', { name: 'Velg situasjonen som passer' });
     const annet = group.getByRole('radio', { name: 'Ingen av situasjonene passer' });
