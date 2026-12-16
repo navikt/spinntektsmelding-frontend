@@ -5,6 +5,8 @@ import mineTilgangerEnkel from '../mockdata/endepunktAltinnTilganger-enkel.json'
 
 const situasjoner = 'Velg situasjonen som passer';
 const over16Dager = 'Fraværet er over 16 dager når alle egenmeldingsdagene regnes med';
+const historiskFiskerId = 'f32852af-888e-4d0c-ad67-081f22ee5c12';
+const historiskFiskerKvittering = `/im-dialog/kvittering/agi/${historiskFiskerId}`;
 
 async function velgArbeidsforholdUtenAaRegister(formPage: FormPage) {
   await formPage.clickButton('Vis flere situasjoner (4)');
@@ -288,99 +290,22 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     await expect(page.locator("h2:has-text('Kvittering - innsendt inntektsmelding')")).toBeVisible();
   });
 
-  test('selvbestemt fisker uten Aa-registrering med varig lønnsendring', async ({ page }) => {
-    await page.route('*/**/api/sp-soeknader', (r) =>
-      r.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          forespoersler: [],
-          soeknaderArbeidstaker: [],
-          soeknaderBehandlingsdager: []
-        })
-      })
-    );
-    // fill personnummer and next
+  test('endring av historisk fiskermelding beholder arbeidsforholdstype og meldings-ID', async ({ page }) => {
     const formPage = new FormPage(page);
-    await page.getByLabel('Ansattes fødselsnummer').fill('25087327879');
-    await velgArbeidsforholdUtenAaRegister(formPage);
-    await page.getByRole('button', { name: 'Neste' }).click();
-
-    await page.waitForURL('**/initieringFritatt');
-
-    await page.getByRole('button', { name: 'Neste' }).click();
-
-    // fill phone and utbetalt
-    await page.getByLabel('Telefon innsender').fill('12345678');
-
-    await page.getByRole('textbox', { name: 'Fra' }).first().fill('06.09.24');
-    await page.getByRole('textbox', { name: 'Til' }).first().fill('08.09.24');
-    await page.getByRole('textbox', { name: 'Fra' }).nth(1).fill('10.09.24');
-    await page.getByRole('textbox', { name: 'Til' }).nth(1).fill('17.09.24');
-
-    await page.getByLabel('Telefon innsender').fill('12345678');
-
-    await page.getByLabel('Utbetalt under arbeidsgiverperiode').fill('5000');
-    // short AGP reason
-    await page
-      .getByLabel('Velg begrunnelse for kort arbeidsgiverperiode')
-      .selectOption({ label: 'Det er ikke fire ukers opptjeningstid' });
-    // click last Endre and change amount
-    await page.getByRole('button', { name: 'Endre' }).last().click();
-    const amtInput = page.locator('[data-cy="inntekt-beloep-input"]');
-    await amtInput.fill('7500');
-    // select endringsårsak Varig lønnsendring
-    await page.getByLabel('Velg endringsårsak').selectOption({ label: 'Varig lønnsendring' });
-    await page.getByLabel('Lønnsendring gjelder fra').fill('30.06.24');
-    // refusjon = Nei
-    await formPage.checkRadioButton('Betaler arbeidsgiver lønn og krever refusjon under sykefraværet?', 'Nei');
-    await answerFullLonnIfVisible(page);
+    await page.goto(`http://localhost:3000${historiskFiskerKvittering}`);
+    await expect(page.getByRole('heading', { name: 'Kvittering - innsendt inntektsmelding' })).toBeVisible();
+    await formPage.clickButton('Endre');
+    await expect(page).toHaveURL(`/im-dialog/${historiskFiskerId}`);
+    await formPage.fillInput('Telefon innsender', '87654321');
     await answerFaisuIfVisible(page);
-    // confirm + send
     await formPage.checkCheckbox('Jeg bekrefter at opplysningene jeg har gitt, er riktige og fullstendige.');
 
-    // assert payload
-    const req2Promise = page.waitForRequest('*/**/api/selvbestemt-inntektsmelding');
-    await formPage.clickButton('Send');
-    const req2 = await req2Promise;
-    expect(JSON.parse(req2.postData()!)).toEqual({
-      agp: {
-        perioder: [
-          { fom: '2024-09-06', tom: '2024-09-08' },
-          { fom: '2024-09-10', tom: '2024-09-17' }
-        ],
-        redusertLoennIAgp: {
-          beloep: 5000,
-          begrunnelse: 'ManglerOpptjening'
-        }
-      },
-      inntekt: {
-        beloep: 7500,
-        inntektsdato: '2024-09-10',
-        endringAarsaker: [{ aarsak: 'VarigLoennsendring', gjelderFra: '2024-06-30' }]
-      },
-      refusjon: null,
-      sykmeldtFnr: '25087327879',
-      avsender: { orgnr: '810007842', tlf: '12345678' },
-      sykmeldingsperioder: [
-        {
-          fom: '2024-09-06',
-          tom: '2024-09-08'
-        },
-        {
-          fom: '2024-09-10',
-          tom: '2024-09-17'
-        }
-      ],
-      selvbestemtId: null,
-      arbeidsforholdType: {
-        type: 'UtenArbeidsforhold'
-      },
-      naturalytelser: [],
-      flereArbeidsforhold: null
+    const request = await formPage.submitAndWaitForRequest('*/**/api/selvbestemt-inntektsmelding');
+    expect(request.postDataJSON()).toMatchObject({
+      selvbestemtId: historiskFiskerId,
+      arbeidsforholdType: { type: 'Fisker' }
     });
-
-    // await expect(page.locator("h2:has-text('Kvittering - innsendt inntektsmelding')")).toBeVisible();
+    await expect(page).toHaveURL(historiskFiskerKvittering);
   });
 
   test('selvbestemt ambassadepersonell e.l. med varig lønnsendring', async ({ page }) => {

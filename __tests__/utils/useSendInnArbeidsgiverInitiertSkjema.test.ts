@@ -95,7 +95,12 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
     vi.mocked(useBoundStore.getState).mockReturnValue({ ...useBoundStore.getState(), selvbestemtType: 'Fisker' });
 
     await act(async () => {
-      await sendInn({ pathSlug, isDirtyForm: true, formData: defaultFormData, erBegrensetForespoersel: false });
+      await sendInn({
+        pathSlug: 'f32852af-888e-4d0c-ad67-081f22ee5c12',
+        isDirtyForm: true,
+        formData: defaultFormData,
+        erBegrensetForespoersel: false
+      });
     });
 
     expect(fyllInnsending).toHaveBeenCalledWith(defaultFormData, 'Fisker', false);

@@ -8,13 +8,14 @@ import { ApiEndringAarsakSchema } from './ApiEndringAarsakSchema';
 import { RefusjonEndringSchema } from './ApiRefusjonEndringSchema';
 import { BegrunnelseRedusertLoennIAgp } from './BegrunnelseRedusertLoennIAgpSchema';
 import { SelvbestemtTypeConst } from './konstanter/selvbestemtType';
+import { HistoriskFisker } from './TypeArbeidsforholdSchema';
 
 const SelvbestemtAvsenderSchema = AvsenderSchema.extend({
   tlf: TelefonNummerSchema
 });
 
 const SelvbestemtTypeSchema = z.object({
-  type: z.enum(SelvbestemtTypeConst),
+  type: z.enum({ ...SelvbestemtTypeConst, Fisker: HistoriskFisker }),
   id: z.uuid()
 });
 
@@ -66,3 +67,4 @@ export const SelvbestemtKvitteringSchema = z.object({
 });
 
 export type SelvbestemtKvittering = z.infer<typeof SelvbestemtKvitteringSchema>;
+export type SelvbestemtKontrakttype = z.infer<typeof SelvbestemtTypeSchema>['type'];

@@ -60,7 +60,7 @@ function fetchMock() {
 }
 
 describe('useFyllAapenInnsending', () => {
-  it('uses RHF periods even when bootstrap periods differ', () => {
+  it.each(['MedArbeidsforhold', 'Fisker'] as const)('uses RHF periods and preserves the type %s', (type) => {
     useBoundStore.setState({
       sykmeldingsperioder: [{ id: 'syk', fom: parseIsoDate('2026-01-01'), tom: parseIsoDate('2026-02-20') }],
       egenmeldingsperioder: [],
@@ -72,9 +72,10 @@ describe('useFyllAapenInnsending', () => {
     });
     const { result } = renderHook(() => useFyllAapenInnsending());
     const perioder = [{ fom: '2026-01-01', tom: '2026-01-16' }];
-    const innsending = result.current({ ...mockSkjema, agp: { perioder } }, 'MedArbeidsforhold', false);
+    const innsending = result.current({ ...mockSkjema, agp: { perioder } }, type, false);
     expect(innsending.success).toBe(true);
     if (!innsending.success) throw innsending.error;
+    expect(innsending.data.arbeidsforholdType.type).toBe(type);
     expect(innsending.data.agp?.perioder).toEqual(perioder);
     expect(innsending.data.inntekt?.inntektsdato).toBe('2026-01-01');
   });

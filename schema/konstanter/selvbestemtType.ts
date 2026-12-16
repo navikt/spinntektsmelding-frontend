@@ -4,7 +4,6 @@
 export const SelvbestemtTypeConst = {
   MedArbeidsforhold: 'MedArbeidsforhold',
   UtenArbeidsforhold: 'UtenArbeidsforhold',
-  Fisker: 'Fisker',
   Behandlingsdager: 'Behandlingsdager',
   BehandlingsdagerMedAnnetSykefravaer: 'BehandlingsdagerMedAnnetSykefravaer',
   Under16DagerUtenOpptjeningstid: 'Under16DagerUtenOpptjeningstid',
@@ -21,5 +20,3 @@ export const SelvbestemtTypeConst = {
   IkkeISaksoversikten: 'IkkeISaksoversikten',
   IngenPasser: 'IngenPasser'
 } as const;
-
-export type SelvbestemtType = (typeof SelvbestemtTypeConst)[keyof typeof SelvbestemtTypeConst];

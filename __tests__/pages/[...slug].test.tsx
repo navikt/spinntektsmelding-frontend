@@ -1111,7 +1111,13 @@ describe('getServerSideProps', () => {
     expect(result.props.forespurt).toBeNull();
   });
 
-  it.each(['arbeidsgiverInitiertInnsending', 'Fisker', 'behandlingsdager', 'unntattAaRegisteret'])(
+  it.each(['Fisker', 'initieringFiskere'])('does not start a new AGI submission for %s', async (slug) => {
+    const result = await getServerSideProps(createServerSideContext({ query: { slug: [slug], agi: 'true' } }));
+
+    expect(result).toHaveProperty('props.forespurtStatus', 404);
+  });
+
+  it.each(['arbeidsgiverInitiertInnsending', 'behandlingsdager', 'unntattAaRegisteret'])(
     'returns successful props without backend fetching for the new AGI route %s',
     async (slug) => {
       const hentForespoerselSSR = await import('../../utils/hentForespoerselSSR');
@@ -1129,7 +1135,7 @@ describe('getServerSideProps', () => {
     }
   );
 
-  it.each(['arbeidsgiverInitiertInnsending', 'Fisker', 'behandlingsdager', 'unntattAaRegisteret'])(
+  it.each(['arbeidsgiverInitiertInnsending', 'behandlingsdager', 'unntattAaRegisteret'])(
     'redirects the new AGI route %s to login when the token is missing',
     async (slug) => {
       const originalEnv = process.env.NODE_ENV;
