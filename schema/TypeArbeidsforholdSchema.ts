@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { SelvbestemtTypeConst } from './konstanter/selvbestemtType';
 
+export const HistoriskFisker = 'Fisker';
+
 const ArbeidsforholdMedArbeidsforholdSchema = z.object({
   type: z.literal(SelvbestemtTypeConst.MedArbeidsforhold),
   vedtaksperiodeId: z.uuid({
@@ -13,7 +15,7 @@ const ArbeidsforholdUtenArbeidsforholdSchema = z.object({
 });
 
 const ArbeidsforholdFiskerSchema = z.object({
-  type: z.literal(SelvbestemtTypeConst.Fisker)
+  type: z.literal(HistoriskFisker)
 });
 
 const ArbeidsforholdBehandlingsdagerSchema = z.object({

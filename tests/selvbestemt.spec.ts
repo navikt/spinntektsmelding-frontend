@@ -5,6 +5,8 @@ import mineTilgangerEnkel from '../mockdata/endepunktAltinnTilganger-enkel.json'
 
 const situasjoner = 'Velg situasjonen som passer';
 const over16Dager = 'Fraværet er over 16 dager når alle egenmeldingsdagene regnes med';
+const historiskFiskerId = 'f32852af-888e-4d0c-ad67-081f22ee5c12';
+const historiskFiskerKvittering = `/im-dialog/kvittering/agi/${historiskFiskerId}`;
 
 async function velgArbeidsforholdUtenAaRegister(formPage: FormPage) {
   await formPage.clickButton('Vis flere situasjoner (4)');
@@ -289,6 +291,25 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
   });
 
   test('selvbestemt fisker uten Aa-registrering med varig lønnsendring', async ({ page }) => {
+    const formPage = new FormPage(page);
+    await test.step('Endre en historisk fiskermelding før en ny innsending i samme fane', async () => {
+      await page.goto(`http://localhost:3000${historiskFiskerKvittering}`);
+      await expect(page.getByRole('heading', { name: 'Kvittering - innsendt inntektsmelding' })).toBeVisible();
+      await formPage.clickButton('Endre');
+      await expect(page).toHaveURL(`/im-dialog/${historiskFiskerId}`);
+      await formPage.fillInput('Telefon innsender', '87654321');
+      await formPage.checkCheckbox('Jeg bekrefter at opplysningene jeg har gitt, er riktige og fullstendige.');
+
+      const request = await formPage.submitAndWaitForRequest('*/**/api/selvbestemt-inntektsmelding');
+      expect(request.postDataJSON()).toMatchObject({
+        selvbestemtId: historiskFiskerId,
+        arbeidsforholdType: { type: 'Fisker' }
+      });
+      await expect(page).toHaveURL(historiskFiskerKvittering);
+
+      await page.goto('http://localhost:3000/im-dialog/initiering');
+    });
+
     await page.route('*/**/api/sp-soeknader', (r) =>
       r.fulfill({
         status: 200,
@@ -301,7 +322,6 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
       })
     );
     // fill personnummer and next
-    const formPage = new FormPage(page);
     await page.getByLabel('Ansattes fødselsnummer').fill('25087327879');
     await velgArbeidsforholdUtenAaRegister(formPage);
     await page.getByRole('button', { name: 'Neste' }).click();

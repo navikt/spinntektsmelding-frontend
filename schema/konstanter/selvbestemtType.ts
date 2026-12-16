@@ -4,7 +4,6 @@
 export const SelvbestemtTypeConst = {
   MedArbeidsforhold: 'MedArbeidsforhold',
   UtenArbeidsforhold: 'UtenArbeidsforhold',
-  Fisker: 'Fisker',
   Behandlingsdager: 'Behandlingsdager',
   BehandlingsdagerMedAnnetSykefravaer: 'BehandlingsdagerMedAnnetSykefravaer',
   Under16DagerUtenOpptjeningstid: 'Under16DagerUtenOpptjeningstid',

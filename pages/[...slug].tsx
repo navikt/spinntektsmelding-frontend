@@ -968,7 +968,6 @@ export async function getServerSideProps(context: GetServerSidePropsContext<{ sl
   const erEndringFraKvittering = Boolean(endre);
   const erNyArbeidsgiverInitiertInnsending = [
     'arbeidsgiverInitiertInnsending',
-    'Fisker',
     'behandlingsdager',
     'unntattAaRegisteret'
   ].includes(uuid);

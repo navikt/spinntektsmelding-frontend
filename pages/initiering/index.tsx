@@ -52,10 +52,6 @@ export default function InitieringSkjema() {
         setAarsakSelvbestemtInnsending(SelvbestemtTypeConst.UtenArbeidsforhold);
         router.push('/initieringFritatt', { scroll: false });
         return;
-      case SelvbestemtTypeConst.Fisker:
-        setAarsakSelvbestemtInnsending(SelvbestemtTypeConst.Fisker);
-        router.push('/initieringFiskere', { scroll: false });
-        return;
       case SelvbestemtTypeConst.KunBehandlingsdager:
       case SelvbestemtTypeConst.Behandlingsdager:
         setAarsakSelvbestemtInnsending(SelvbestemtTypeConst.Behandlingsdager);

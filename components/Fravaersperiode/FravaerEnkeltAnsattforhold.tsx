@@ -11,6 +11,7 @@ import Periodevelger from '../Bruttoinntekt/Periodevelger';
 import { SkjemaStatus } from '../../state/useSkjemadataStore';
 import ButtonEndre from '../ButtonEndre';
 import { SelvbestemtTypeConst } from '../../schema/konstanter/selvbestemtType';
+import { HistoriskFisker } from '../../schema/TypeArbeidsforholdSchema';
 import ButtonTilbakestill from '../ButtonTilbakestill';
 import ensureValidHtmlId from '../../utils/ensureValidHtmlId';
 import Feilmelding from '../Feilmelding';
@@ -56,7 +57,7 @@ export default function FravaerEnkeltAnsattforhold({
 
   const harUfullstendigePerioder = fravaerPerioder?.some((perioder) => !perioder.fom || !perioder.tom) ?? false;
   const erArbeidtakerUtenforAAregisteret =
-    selvbestemtType === SelvbestemtTypeConst.UtenArbeidsforhold || selvbestemtType === SelvbestemtTypeConst.Fisker;
+    selvbestemtType === SelvbestemtTypeConst.UtenArbeidsforhold || selvbestemtType === HistoriskFisker;
 
   const endreSykmelding = harUfullstendigePerioder || erArbeidtakerUtenforAAregisteret || requestEndreSykmelding;
 

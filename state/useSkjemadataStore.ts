@@ -6,7 +6,7 @@ import z from 'zod';
 import FullInnsendingSchema from '../schema/FullInnsendingSchema';
 import AapenInnsendingSchema from '../schema/AapenInnsendingSchema';
 import { Opplysningstype } from '../schema/ForespurtDataSchema';
-import { SelvbestemtType } from '../schema/konstanter/selvbestemtType';
+import type { SelvbestemtKontrakttype } from '../schema/SelvbestemtKvitteringSchema';
 
 export enum SkjemaStatus {
   FULL = 'FULL',
@@ -27,7 +27,7 @@ export interface SkjemadataState {
   setSkjemaFeilet: () => void;
   setInngangFraKvittering: () => void;
   setSkjemaStatus: (status: SkjemaStatus) => void;
-  setSelvbestemtType: (type: SelvbestemtType) => void;
+  setSelvbestemtType: (type: SelvbestemtKontrakttype) => void;
   setKvitteringData: (data: KvitteringData) => void;
   setVedtaksperiodeId: (id: string) => void;
   setAarsakSelvbestemtInnsending: (aarsak: string) => void;
@@ -48,7 +48,7 @@ export interface SkjemadataState {
   vedtaksperiodeId?: string;
   aarsakSelvbestemtInnsending?: string;
   behandlingsdager?: string[];
-  selvbestemtType: SelvbestemtType;
+  selvbestemtType: SelvbestemtKontrakttype;
   begrensetForespoersel: boolean;
   visGeneriskKvittering: boolean;
   harGradertSykmelding: boolean;
@@ -140,7 +140,7 @@ const useSkjemadataStore: StateCreator<CompleteState, [], [], SkjemadataState> =
       })
     );
   },
-  setSelvbestemtType: (type: SelvbestemtType) => {
+  setSelvbestemtType: (type: SelvbestemtKontrakttype) => {
     set(
       produce((state: SkjemadataState) => {
         state.selvbestemtType = type;

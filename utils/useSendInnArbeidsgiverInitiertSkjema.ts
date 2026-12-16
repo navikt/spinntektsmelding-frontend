@@ -127,9 +127,7 @@ export default function useSendInnArbeidsgiverInitiertSkjema(
     setKvitteringData(validerteData.data);
     fyllFeilmeldinger([]);
 
-    const innsending = isValidUUID(pathSlug)
-      ? { ...validerteData.data, selvbestemtId: pathSlug }
-      : { ...validerteData.data, selvbestemtId: null };
+    const innsending = { ...validerteData.data, selvbestemtId: isValidUUID(pathSlug) ? pathSlug : null };
 
     const URI = environment.innsendingAGInitiertUrl;
 
