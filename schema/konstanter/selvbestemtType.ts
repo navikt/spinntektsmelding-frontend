@@ -20,5 +20,3 @@ export const SelvbestemtTypeConst = {
   IkkeISaksoversikten: 'IkkeISaksoversikten',
   IngenPasser: 'IngenPasser'
 } as const;
-
-export type SelvbestemtType = (typeof SelvbestemtTypeConst)[keyof typeof SelvbestemtTypeConst];
