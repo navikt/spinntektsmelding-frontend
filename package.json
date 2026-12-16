@@ -37,7 +37,7 @@
     "date-fns": "4.4.0",
     "html-react-parser": "^6.1.12",
     "immer": "11.2.14",
-    "jsdom": "31.0.1",
+    "jsdom": "31.3.0",
     "nanoid": "6.0.2",
     "next": "^16.5.1",
     "next-http-proxy-middleware": "1.2.8",
