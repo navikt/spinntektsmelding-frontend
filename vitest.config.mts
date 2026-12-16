@@ -2,10 +2,11 @@
 
 import { defineConfig, configDefaults, ViteUserConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import NavBrowserTargets from '@navikt/browserslist-config-public/vite';
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()] as ViteUserConfig['plugins'],
+  plugins: [react(), NavBrowserTargets()] as ViteUserConfig['plugins'],
   resolve: {
     tsconfigPaths: true
   },
