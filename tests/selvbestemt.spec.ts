@@ -3,6 +3,14 @@ import { FormPage } from './utils/formPage';
 import mineTilganger from '../mockdata/endepunktAltinnTilganger.json';
 import mineTilgangerEnkel from '../mockdata/endepunktAltinnTilganger-enkel.json';
 
+const situasjoner = 'Velg situasjonen som passer';
+const over16Dager = 'Fraværet er over 16 dager når alle egenmeldingsdagene regnes med';
+
+async function velgArbeidsforholdUtenAaRegister(formPage: FormPage) {
+  await formPage.clickButton('Vis flere situasjoner (4)');
+  await formPage.checkRadioButton(situasjoner, 'Arbeidsforholdet rapporteres ikke i Aa-registeret');
+}
+
 async function answerFullLonnIfVisible(page: Page) {
   const fullLonnGroup = page.getByRole('radiogroup', { name: /Betaler arbeidsgiver ut full lønn/i });
   if (await fullLonnGroup.count()) {
@@ -80,9 +88,6 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
   test.describe.configure({ mode: 'serial' });
 
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
-      window.sessionStorage.setItem('im-dialog:selvbestemt-alternativer:v1', 'false');
-    });
     // stub logger
     await page.route('*/**/api/logger', (r) => r.fulfill({ status: 200, contentType: 'text/plain', body: 'OK' }));
     // stub innsending
@@ -114,7 +119,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     const formPage = new FormPage(page);
     // select fødselsnummer and next
     await page.getByLabel('Ansattes fødselsnummer').fill('25087327879');
-    await formPage.checkRadioButton('Årsak til at du vil opprette inntektsmelding', 'Annen årsak');
+    await formPage.checkRadioButton(situasjoner, over16Dager);
 
     await formPage.clickButton('Neste');
     await page.waitForURL('**/im-dialog/initieringAnnet');
@@ -218,7 +223,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     // fill personnummer and next
     const formPage = new FormPage(page);
     await page.getByLabel('Ansattes fødselsnummer').fill('25087327879');
-    await formPage.checkRadioButton('Årsak til at du vil opprette inntektsmelding', 'Annen årsak');
+    await formPage.checkRadioButton(situasjoner, over16Dager);
     await page.getByRole('button', { name: 'Neste' }).click();
 
     await page.waitForURL('**/initieringAnnet');
@@ -283,7 +288,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     await expect(page.locator("h2:has-text('Kvittering - innsendt inntektsmelding')")).toBeVisible();
   });
 
-  test('selvbestemt fisker med varig lønnsendring', async ({ page }) => {
+  test('selvbestemt fisker uten Aa-registrering med varig lønnsendring', async ({ page }) => {
     await page.route('*/**/api/sp-soeknader', (r) =>
       r.fulfill({
         status: 200,
@@ -298,21 +303,10 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     // fill personnummer and next
     const formPage = new FormPage(page);
     await page.getByLabel('Ansattes fødselsnummer').fill('25087327879');
-    await formPage.checkRadioButton('Årsak til at du vil opprette inntektsmelding', 'Fisker med hyre');
+    await velgArbeidsforholdUtenAaRegister(formPage);
     await page.getByRole('button', { name: 'Neste' }).click();
 
-    await page.waitForURL('**/initieringFiskere');
-
-    // select both periods
-    // await page.getByLabel('11.09.2024 - 15.09.2024 (pluss 4 egenmeldingsdager)').check();
-    // await page.getByLabel('16.09.2024 - 17.09.2024').check();
-    // await formPage.selectOption(
-    //   'Hvilken underenhet er personen sykmeldt fra',
-    //   'Orgnr. 810007842 - ANSTENDIG PIGGSVIN BARNEHAGE'
-    // );
-
-    await page.getByLabel('Hvilken underenhet er personen sykmeldt fra').click();
-    await page.getByRole('option', { name: 'Orgnr. 810007842 - ANSTENDIG PIGGSVIN BARNEHAGE' }).click();
+    await page.waitForURL('**/initieringFritatt');
 
     await page.getByRole('button', { name: 'Neste' }).click();
 
@@ -380,7 +374,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
       ],
       selvbestemtId: null,
       arbeidsforholdType: {
-        type: 'Fisker'
+        type: 'UtenArbeidsforhold'
       },
       naturalytelser: [],
       flereArbeidsforhold: null
@@ -402,10 +396,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     // fill personnummer and next
     const formPage = new FormPage(page);
     await page.getByLabel('Ansattes fødselsnummer').fill('25087327879');
-    await formPage.checkRadioButton(
-      'Årsak til at du vil opprette inntektsmelding',
-      'Ansatte som ikke er registrert i Aa-registeret, eller ikke kan sende digital søknad om sykepenger'
-    );
+    await velgArbeidsforholdUtenAaRegister(formPage);
     await page.getByRole('button', { name: 'Neste' }).click();
 
     await page.waitForURL('**/initieringFritatt');
@@ -497,10 +488,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
 
     const formPage = new FormPage(page);
     await page.getByLabel('Ansattes fødselsnummer').fill('10107400090');
-    await formPage.checkRadioButton(
-      'Årsak til at du vil opprette inntektsmelding',
-      'Ansatte som ikke er registrert i Aa-registeret, eller ikke kan sende digital søknad om sykepenger'
-    );
+    await velgArbeidsforholdUtenAaRegister(formPage);
     await page.getByRole('button', { name: 'Neste' }).click();
 
     await page.waitForURL('**/initieringFritatt');
@@ -604,10 +592,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     );
     const formPage = new FormPage(page);
     await page.getByLabel('Ansattes fødselsnummer').fill('10107400090');
-    await formPage.checkRadioButton(
-      'Årsak til at du vil opprette inntektsmelding',
-      'Ansatte som ikke er registrert i Aa-registeret, eller ikke kan sende digital søknad om sykepenger'
-    );
+    await velgArbeidsforholdUtenAaRegister(formPage);
     await page.getByRole('button', { name: 'Neste' }).click();
 
     await page.waitForURL('**/initieringFritatt');
@@ -697,7 +682,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     const formPage = new FormPage(page);
     // select fødselsnummer and next
     await page.getByLabel('Ansattes fødselsnummer').fill('25087327879');
-    await formPage.checkRadioButton('Årsak til at du vil opprette inntektsmelding', 'Annen årsak');
+    await formPage.checkRadioButton(situasjoner, over16Dager);
 
     await formPage.clickButton('Neste');
     await page.waitForURL('**/im-dialog/initieringAnnet');
@@ -813,12 +798,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
 
     try {
       await page.getByLabel('Ansattes fødselsnummer').fill('25087327879');
-      await page
-        .getByRole('radio', {
-          name: 'Ansatte som ikke er registrert i Aa-registeret, eller ikke kan sende digital søknad om sykepenger',
-          exact: true
-        })
-        .check();
+      await velgArbeidsforholdUtenAaRegister(new FormPage(page));
       const arbeidsforholdResponse = page.waitForResponse('*/**/api/aktiveorgnr');
       await page.getByRole('button', { name: 'Neste' }).click();
       await page.waitForURL('**/initieringFritatt');

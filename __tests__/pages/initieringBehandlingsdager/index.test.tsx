@@ -125,7 +125,9 @@ describe('InitieringBehandlingsdager', () => {
 
     render(<InitieringBehandlingsdager />);
     // initial heading
-    expect(screen.getByText(/Opprett inntektsmelding for et sykefravær/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Hvorfor må du sende inn inntektsmelding uten at Nav har bedt om det?' })
+    ).toBeInTheDocument();
     // wait for select to appear
     await waitFor(() =>
       expect(screen.getByLabelText(/Hvilken underenhet er personen sykmeldt fra/)).toBeInTheDocument()

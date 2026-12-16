@@ -9,18 +9,14 @@ type InitieringLayoutProps = Readonly<{
   children: ReactNode;
   bannertittel?: string;
   sidetittel?: string;
-  nyeSelvbestemteAlternativer?: boolean;
 }>;
 
 export default function InitieringLayout({
   children,
   bannertittel = 'Inntektsmelding',
-  sidetittel = 'Inntektsmelding sykepenger',
-  nyeSelvbestemteAlternativer = false
+  sidetittel = 'Inntektsmelding sykepenger'
 }: InitieringLayoutProps) {
-  const tittelTekst = nyeSelvbestemteAlternativer
-    ? 'Hvorfor må du sende inn inntektsmelding uten at Nav har bedt om det?'
-    : 'Opprett inntektsmelding for et sykefravær';
+  const tittelTekst = 'Hvorfor må du sende inn inntektsmelding uten at Nav har bedt om det?';
 
   return (
     <div className={styles.container}>
