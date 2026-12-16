@@ -35,7 +35,7 @@
     "@navikt/next-logger": "5.0.2",
     "@navikt/oasis": "^4.2.3",
     "date-fns": "4.4.0",
-    "html-react-parser": "^6.1.10",
+    "html-react-parser": "^6.1.12",
     "immer": "11.2.14",
     "jsdom": "31.0.1",
     "nanoid": "6.0.2",
