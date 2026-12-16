@@ -298,6 +298,7 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
       await formPage.clickButton('Endre');
       await expect(page).toHaveURL(`/im-dialog/${historiskFiskerId}`);
       await formPage.fillInput('Telefon innsender', '87654321');
+      await answerFaisuIfVisible(page);
       await formPage.checkCheckbox('Jeg bekrefter at opplysningene jeg har gitt, er riktige og fullstendige.');
 
       const request = await formPage.submitAndWaitForRequest('*/**/api/selvbestemt-inntektsmelding');
