@@ -25,6 +25,8 @@ export default function InitieringSkjema() {
   type SkjemaFnr = z.infer<typeof skjemaFnrSchema>;
   const setIdentitetsnummer = useBoundStore((state) => state.setIdentitetsnummer);
   const setAarsakSelvbestemtInnsending = useBoundStore((state) => state.setAarsakSelvbestemtInnsending);
+  const setBrukervalgSelvbestemtInnsending = useBoundStore((state) => state.setBrukervalgSelvbestemtInnsending);
+
   const methods = useForm({ resolver: zodResolver(skjemaFnrSchema) });
   const {
     register,
@@ -41,6 +43,7 @@ export default function InitieringSkjema() {
       spørsmål: 'Årsak til at du vil opprette inntektsmelding.',
       svar: skjemaData.aarsakInnsending
     });
+    setBrukervalgSelvbestemtInnsending(skjemaData.aarsakInnsending);
     switch (skjemaData.aarsakInnsending) {
       case SelvbestemtTypeConst.Kontrollundersoekelse:
       case SelvbestemtTypeConst.UtmeldtAaRegisteret:

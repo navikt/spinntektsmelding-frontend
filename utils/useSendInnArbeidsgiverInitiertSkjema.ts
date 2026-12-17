@@ -40,6 +40,7 @@ export default function useSendInnArbeidsgiverInitiertSkjema(
 
   const setMottatt = useBoundStore((state) => state.setMottatt);
   const setKvitteringData = useBoundStore((state) => state.setKvitteringData);
+  const brukervalgSelvbestemtInnsending = useBoundStore((state) => state.brukervalgSelvbestemtInnsending);
   const errorResponse = useErrorRespons();
   const router = useRouter();
   const fyllAapenInnsending = useFyllAapenInnsending();
@@ -127,7 +128,11 @@ export default function useSendInnArbeidsgiverInitiertSkjema(
     setKvitteringData(validerteData.data);
     fyllFeilmeldinger([]);
 
-    const innsending = { ...validerteData.data, selvbestemtId: isValidUUID(pathSlug) ? pathSlug : null };
+    const innsending = {
+      ...validerteData.data,
+      selvbestemtId: isValidUUID(pathSlug) ? pathSlug : null,
+      selvbestemtSituasjon: brukervalgSelvbestemtInnsending
+    };
 
     const URI = environment.innsendingAGInitiertUrl;
 
