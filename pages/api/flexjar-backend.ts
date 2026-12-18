@@ -26,13 +26,13 @@ const handler = async (req: NextApiRequest, res: NextApiResponse<unknown>) => {
       if (!token) {
         /* håndter manglende token */
         logger.info('Mangler token i header');
-        return res.status(401);
+        return res.status(401).end();
       }
 
       const validation = await validateToken(token);
       if (!validation.ok) {
         logger.info('Validering feilet: ' + JSON.stringify(validation.error));
-        return res.status(401);
+        return res.status(401).end();
       }
 
       const basePath = 'http://' + requireEnv('FLEXJAR_URL') + '/api/v1/feedback';
@@ -41,7 +41,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse<unknown>) => {
       if (!obo.ok) {
         /* håndter obo-feil */
         logger.info('OBO-feil: ' + JSON.stringify(obo.error));
-        return res.status(401);
+        return res.status(401).end();
       }
 
       return httpProxyMiddleware(req, res, {
