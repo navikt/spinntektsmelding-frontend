@@ -70,6 +70,18 @@ const skjemaData = {
 } as unknown as Skjema;
 
 describe('useFyllInnsending', () => {
+  beforeEach(() => {
+    useBoundStore.setState(initialState, true);
+    vi.spyOn(global, 'fetch').mockImplementation(fetchMock);
+    vi.mocked(nanoid).mockReturnValue('uuid');
+  });
+
+  afterEach(() => {
+    // You can chose to set the store's state to a default value here.
+    vi.resetAllMocks();
+    cleanup();
+  });
+
   it('uses RHF periods instead of bootstrap periods for the payload and income date', () => {
     useBoundStore.setState({
       sykmeldingsperioder: [{ id: 'syk', fom: parseIsoDate('2026-01-01'), tom: parseIsoDate('2026-02-20') }],
@@ -95,17 +107,6 @@ describe('useFyllInnsending', () => {
     });
   });
 
-  beforeEach(() => {
-    useBoundStore.setState(initialState, true);
-    vi.spyOn(global, 'fetch').mockImplementation(fetchMock);
-    vi.mocked(nanoid).mockReturnValue('uuid');
-  });
-
-  afterEach(() => {
-    // You can chose to set the store's state to a default value here.
-    vi.resetAllMocks();
-    cleanup();
-  });
   it('leser siste state ved innsending uten abonnement pa payload-data', () => {
     let renderingAntall = 0;
     const { result } = renderHook(() => {

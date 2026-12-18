@@ -60,8 +60,9 @@ describe('Initiering Page', () => {
     await user.click(screen.getByRole('button', { name: 'Neste' }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/initieringFritatt', { scroll: false }));
-    const { aarsakSelvbestemtInnsending, sykmeldt } = useBoundStore.getState();
+    const { aarsakSelvbestemtInnsending, brukervalgSelvbestemtInnsending, sykmeldt } = useBoundStore.getState();
     expect(aarsakSelvbestemtInnsending).toBe('UtenArbeidsforhold');
+    expect(brukervalgSelvbestemtInnsending).toBe('RapporteresIkkeIAaRegisteret');
     expect(sykmeldt.fnr).toBe(testFnr.GyldigeFraDolly.TestPerson1);
   });
 

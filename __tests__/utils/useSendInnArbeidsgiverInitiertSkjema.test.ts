@@ -32,7 +32,7 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
   const pathSlug = 'arbeidsgiverInitiertInnsending';
 
   // Setup default mock store state
-  const setupMockStore = () => {
+  const setupMockStore = (brukervalgSelvbestemtInnsending?: string) => {
     vi.mocked(useBoundStore.getState).mockImplementation(() => useBoundStore((state) => state));
     (useBoundStore as unknown as Mock).mockImplementation((stateFn) =>
       stateFn({
@@ -52,6 +52,8 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
         leggTilFeilmelding: vi.fn(),
         fullLonnIArbeidsgiverPerioden: { status: 'Ja' },
         lonnISykefravaeret: { status: 'Nei' },
+        aarsakSelvbestemtInnsending: 'UtenArbeidsforhold',
+        brukervalgSelvbestemtInnsending,
         vedtaksperiodeId: '1234567890',
         skjaeringstidspunkt: new Date('2023-01-01'),
         arbeidsgiverperioder: [{ fom: new Date('2023-01-01'), tom: new Date('2023-01-10') }],
@@ -145,7 +147,8 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
   ])(
     'should show submitted data at $receiptPath with FAISU $flereArbeidsforhold',
     async ({ status, receiptPath, flereArbeidsforhold }) => {
-      setupMockStore();
+      const selvbestemtSituasjon = status === SkjemaStatus.SELVBESTEMT ? 'RapporteresIkkeIAaRegisteret' : undefined;
+      setupMockStore(selvbestemtSituasjon);
       (useFyllAapenInnsending as unknown as Mock).mockReturnValue(
         vi.fn().mockReturnValue({
           success: true,
@@ -164,10 +167,10 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
         useSendInnArbeidsgiverInitiertSkjema(innsendingFeiletIngenTilgang, analyticsComponent, status)
       );
 
-      global.fetch = vi.fn().mockResolvedValue({
-        status: 201,
-        json: vi.fn().mockResolvedValue({ selvbestemtId: 'f32852af-888e-4d0c-ad67-081f22ee5c12' })
-      });
+      const fetchMock = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(Response.json({ selvbestemtId: 'f32852af-888e-4d0c-ad67-081f22ee5c12' }, { status: 201 }));
+      global.fetch = fetchMock;
 
       await act(async () => {
         await result.current({
@@ -181,6 +184,9 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
       expect(postInnsending).toHaveBeenCalledWith(
         expect.objectContaining({ body: expect.objectContaining({ flereArbeidsforhold }) })
       );
+      const body = JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body));
+      expect(Object.hasOwn(body, 'selvbestemtSituasjon')).toBe(selvbestemtSituasjon !== undefined);
+      expect(body.selvbestemtSituasjon).toBe(selvbestemtSituasjon);
       expect(mockRouter).toMatchObject({
         route: `${receiptPath}/f32852af-888e-4d0c-ad67-081f22ee5c12`,
         query: { fromSubmit: 'true' },

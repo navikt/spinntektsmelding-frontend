@@ -17,32 +17,44 @@ function hasErrorMessage(issues: z.ZodError['issues'][number][] | undefined, mes
 }
 
 describe('InnsendingSchema', () => {
-  it('should validate InnsendingSchema', () => {
-    const data = {
-      agp: {
-        perioder: [{ fom: '2023-02-17', tom: '2023-03-04' }],
-        egenmeldinger: [{ fom: '2023-02-17', tom: '2023-02-19' }],
-        redusertLoennIAgp: { beloep: 99999, begrunnelse: 'StreikEllerLockout' }
-      },
-      inntekt: {
-        beloep: 500000,
-        inntektsdato: '2023-02-14',
-        endringAarsak: { aarsak: 'Bonus' },
-        endringAarsaker: [{ aarsak: 'Bonus' }]
-      },
-      refusjon: null,
-      vedtaksperiodeId: '8d50ef20-37b5-4829-ad83-56219e70b375',
-      sykmeldtFnr: '25087327879',
-      avsender: { orgnr: '911206722', tlf: '12345678' },
-      sykmeldingsperioder: [
-        { fom: '2023-02-20', tom: '2023-03-03' },
-        { fom: '2023-03-05', tom: '2023-03-06' }
-      ],
-      naturalytelser: [],
-      flereArbeidsforhold: null
-    };
+  const gyldigInnsending = {
+    agp: {
+      perioder: [{ fom: '2023-02-17', tom: '2023-03-04' }],
+      egenmeldinger: [{ fom: '2023-02-17', tom: '2023-02-19' }],
+      redusertLoennIAgp: { beloep: 99999, begrunnelse: 'StreikEllerLockout' }
+    },
+    inntekt: {
+      beloep: 500000,
+      inntektsdato: '2023-02-14',
+      endringAarsak: { aarsak: 'Bonus' },
+      endringAarsaker: [{ aarsak: 'Bonus' }]
+    },
+    refusjon: null,
+    vedtaksperiodeId: '8d50ef20-37b5-4829-ad83-56219e70b375',
+    sykmeldtFnr: '25087327879',
+    avsender: { orgnr: '911206722', tlf: '12345678' },
+    sykmeldingsperioder: [
+      { fom: '2023-02-20', tom: '2023-03-03' },
+      { fom: '2023-03-05', tom: '2023-03-06' }
+    ],
+    naturalytelser: [],
+    flereArbeidsforhold: null
+  };
 
-    expect(InnsendingSchema.safeParse(data).success).toBe(true);
+  it('should validate InnsendingSchema', () => {
+    expect(InnsendingSchema.safeParse(gyldigInnsending).success).toBe(true);
+  });
+
+  it.each(['RapporteresIkkeIAaRegisteret', null])('beholder selvbestemtSituasjon %s', (selvbestemtSituasjon) => {
+    expect(InnsendingSchema.parse({ ...gyldigInnsending, selvbestemtSituasjon })).toMatchObject({
+      selvbestemtSituasjon
+    });
+  });
+
+  it('avviser en ukjent selvbestemt situasjon', () => {
+    const result = InnsendingSchema.safeParse({ ...gyldigInnsending, selvbestemtSituasjon: 'UkjentSituasjon' });
+
+    expect(result.error?.issues).toContainEqual(expect.objectContaining({ path: ['selvbestemtSituasjon'] }));
   });
 
   it('should validate InnsendingSchema with error on refusjon > inntekt', () => {
