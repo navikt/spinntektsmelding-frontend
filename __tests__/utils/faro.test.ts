@@ -201,11 +201,17 @@ describe('faro', () => {
       });
     });
 
-    it('should return null if NEXT_PUBLIC_DISABLE_DECORATOR is set', async () => {
+    it('should return null if NEXT_PUBLIC_DISABLE_DECORATOR is true', async () => {
       process.env.NEXT_PUBLIC_DISABLE_DECORATOR = 'true';
       const { getFaro } = await import('../../utils/faro');
       const faro = getFaro();
       expect(faro).toBeNull();
+    });
+
+    it('should initialize Faro if NEXT_PUBLIC_DISABLE_DECORATOR is false', async () => {
+      process.env.NEXT_PUBLIC_DISABLE_DECORATOR = 'false';
+      const { getFaro } = await import('../../utils/faro');
+      expect(getFaro()).not.toBeNull();
     });
   });
 
