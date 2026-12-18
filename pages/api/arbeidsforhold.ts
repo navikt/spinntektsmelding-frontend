@@ -89,13 +89,13 @@ const handler = async (req: NextApiRequest, res: NextApiResponse<unknown>) => {
     const token = getToken(req);
     if (!token) {
       logger.info('Mangler token i header');
-      return res.status(401);
+      return res.status(401).end();
     }
 
     const validation = await validateToken(token);
     if (!validation.ok) {
       logger.info('Validering feilet: ' + JSON.stringify(validation.error));
-      return res.status(401);
+      return res.status(401).end();
     }
 
     const requestBody = parseRequestBody(req, res);
