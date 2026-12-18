@@ -37,7 +37,8 @@ export default function useFyllAapenInnsending() {
       setEndringAarsaker,
       setBareNyMaanedsinntekt,
       soeknadIder,
-      arbeidsgiverKanFlytteSkjæringstidspunkt
+      arbeidsgiverKanFlytteSkjæringstidspunkt,
+      brukervalgSelvbestemtInnsending
     } = useBoundStore.getState();
 
     const perioder = concatPerioder(sykmeldingsperioder, egenmeldingsperioder);
@@ -133,7 +134,8 @@ export default function useFyllAapenInnsending() {
               })) ?? []
           }
         : null,
-      soeknadIder: selvbestemtType === 'Behandlingsdager' ? soeknadIder : undefined
+      soeknadIder: selvbestemtType === 'Behandlingsdager' ? soeknadIder : undefined,
+      selvbestemtSituasjon: brukervalgSelvbestemtInnsending ?? undefined
     });
 
     delete innsending.data?.agp?.erBehandlingsdager;

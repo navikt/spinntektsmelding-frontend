@@ -6,7 +6,6 @@ import { RefusjonEndringSchema } from './ApiRefusjonEndringSchema';
 import { BegrunnelseRedusertLoennIAgp } from './BegrunnelseRedusertLoennIAgpSchema';
 import { ApiNaturalytelserSchema } from './ApiNaturalytelserSchema';
 import { isBefore } from 'date-fns';
-import { SelvbestemtTypeConst } from './konstanter/selvbestemtType';
 
 function perioderErUnder16dagerTotalt(perioder: Array<{ fom: string; tom: string }>): boolean {
   const totaltAntallDager = perioder.reduce((current: number, periode: { fom: string; tom: string }) => {
@@ -191,8 +190,7 @@ export const InnsendingSchema = z.object({
       )
     })
     .or(z.null())
-    .optional(),
-  selvbestemtSituasjon: z.enum(SelvbestemtTypeConst).or(z.null()).optional()
+    .optional()
 });
 
 type TInnsendingSchema = z.infer<typeof InnsendingSchema>;

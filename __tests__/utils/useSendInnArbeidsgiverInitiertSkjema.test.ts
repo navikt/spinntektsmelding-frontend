@@ -32,7 +32,7 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
   const pathSlug = 'arbeidsgiverInitiertInnsending';
 
   // Setup default mock store state
-  const setupMockStore = (brukervalgSelvbestemtInnsending?: string) => {
+  const setupMockStore = () => {
     vi.mocked(useBoundStore.getState).mockImplementation(() => useBoundStore((state) => state));
     (useBoundStore as unknown as Mock).mockImplementation((stateFn) =>
       stateFn({
@@ -52,8 +52,6 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
         leggTilFeilmelding: vi.fn(),
         fullLonnIArbeidsgiverPerioden: { status: 'Ja' },
         lonnISykefravaeret: { status: 'Nei' },
-        aarsakSelvbestemtInnsending: 'UtenArbeidsforhold',
-        brukervalgSelvbestemtInnsending,
         vedtaksperiodeId: '1234567890',
         skjaeringstidspunkt: new Date('2023-01-01'),
         arbeidsgiverperioder: [{ fom: new Date('2023-01-01'), tom: new Date('2023-01-10') }],
@@ -148,7 +146,7 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
     'should show submitted data at $receiptPath with FAISU $flereArbeidsforhold',
     async ({ status, receiptPath, flereArbeidsforhold }) => {
       const selvbestemtSituasjon = status === SkjemaStatus.SELVBESTEMT ? 'RapporteresIkkeIAaRegisteret' : undefined;
-      setupMockStore(selvbestemtSituasjon);
+      setupMockStore();
       (useFyllAapenInnsending as unknown as Mock).mockReturnValue(
         vi.fn().mockReturnValue({
           success: true,
@@ -158,7 +156,8 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
             inntekt: { beloep: 50000 },
             refusjon: null,
             avsenderTlf: '12345678',
-            flereArbeidsforhold
+            flereArbeidsforhold,
+            selvbestemtSituasjon
           }
         })
       );

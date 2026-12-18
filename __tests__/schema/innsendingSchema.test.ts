@@ -45,18 +45,6 @@ describe('InnsendingSchema', () => {
     expect(InnsendingSchema.safeParse(gyldigInnsending).success).toBe(true);
   });
 
-  it.each(['RapporteresIkkeIAaRegisteret', null])('beholder selvbestemtSituasjon %s', (selvbestemtSituasjon) => {
-    expect(InnsendingSchema.parse({ ...gyldigInnsending, selvbestemtSituasjon })).toMatchObject({
-      selvbestemtSituasjon
-    });
-  });
-
-  it('avviser en ukjent selvbestemt situasjon', () => {
-    const result = InnsendingSchema.safeParse({ ...gyldigInnsending, selvbestemtSituasjon: 'UkjentSituasjon' });
-
-    expect(result.error?.issues).toContainEqual(expect.objectContaining({ path: ['selvbestemtSituasjon'] }));
-  });
-
   it('should validate InnsendingSchema with error on refusjon > inntekt', () => {
     const data = {
       agp: {

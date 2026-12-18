@@ -31,7 +31,7 @@ export interface SkjemadataState {
   setKvitteringData: (data: KvitteringData) => void;
   setVedtaksperiodeId: (id: string) => void;
   setAarsakSelvbestemtInnsending: (aarsak: string) => void;
-  setBrukervalgSelvbestemtInnsending: (aarsak: string) => void;
+  setBrukervalgSelvbestemtInnsending: (aarsak: SelvbestemtKontrakttype) => void;
   setBehandlingsdager: (behandlingsdager: string[]) => void;
   setBegrensetForespoersel: (begrenset: boolean) => void;
   setHarGradertSykmelding: (harGradertSykmelding: boolean) => void;
@@ -48,7 +48,7 @@ export interface SkjemadataState {
   kvitteringData?: KvitteringData;
   vedtaksperiodeId?: string;
   aarsakSelvbestemtInnsending?: string;
-  brukervalgSelvbestemtInnsending?: string;
+  brukervalgSelvbestemtInnsending?: SelvbestemtKontrakttype;
   behandlingsdager?: string[];
   selvbestemtType: SelvbestemtKontrakttype;
   begrensetForespoersel: boolean;
@@ -136,7 +136,7 @@ const useSkjemadataStore: StateCreator<CompleteState, [], [], SkjemadataState> =
       })
     );
   },
-  setBrukervalgSelvbestemtInnsending: (aarsak: string) => {
+  setBrukervalgSelvbestemtInnsending: (aarsak) => {
     set(
       produce((state: SkjemadataState) => {
         state.brukervalgSelvbestemtInnsending = aarsak;

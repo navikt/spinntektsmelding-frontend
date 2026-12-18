@@ -3,9 +3,10 @@ import { PersonnummerSchema } from './PersonnummerSchema';
 import { OrganisasjonsnummerSchema } from './OrganisasjonsnummerSchema';
 import { TelefonNummerSchema } from './TelefonNummerSchema';
 import { InnsendingSchema, superRefineInnsending } from './InnsendingSchema';
-import { TypeArbeidsforholdSchema } from './TypeArbeidsforholdSchema';
+import { HistoriskFisker, TypeArbeidsforholdSchema } from './TypeArbeidsforholdSchema';
 import { ApiPeriodeSchema } from './ApiPeriodeSchema';
 import { isBefore } from 'date-fns';
+import { SelvbestemtTypeConst } from './konstanter/selvbestemtType';
 
 const AapenInnsendingSchema = InnsendingSchema.extend({
   refusjon: InnsendingSchema.shape.refusjon.unwrap().nullable(),
@@ -34,7 +35,11 @@ const AapenInnsendingSchema = InnsendingSchema.extend({
       }
     }),
   arbeidsforholdType: TypeArbeidsforholdSchema,
-  soeknadIder: z.array(z.uuid()).optional()
+  soeknadIder: z.array(z.uuid()).optional(),
+  selvbestemtSituasjon: z
+    .enum({ ...SelvbestemtTypeConst, Fisker: HistoriskFisker })
+    .or(z.null())
+    .optional()
 }).superRefine(superRefineInnsending);
 
 export default AapenInnsendingSchema;
