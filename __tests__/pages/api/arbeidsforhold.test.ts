@@ -97,16 +97,22 @@ describe('arbeidsforhold API', () => {
     expect(JSON.parse(res._getData())).toEqual({ error: 'Mock not found' });
   });
 
-  it('returns 401 when token is missing', async () => {
+  it.each([
+    { reason: 'missing', token: null },
+    { reason: 'invalid', token: 'token' }
+  ])('ends the response with 401 when the token is $reason', async ({ token }) => {
     vi.stubEnv('NODE_ENV', 'production');
-    (getToken as unknown as Mock).mockReturnValue(undefined);
-
-    const req = createReq({});
-    const res = createRes();
+    vi.mocked(getToken).mockReturnValue(token);
+    vi.mocked(validateToken).mockResolvedValue({ ok: false, error: new Error('Invalid token'), errorType: 'unknown' });
+    const { req, res } = createMocks({ method: 'POST' });
 
     await handler(req, res);
 
-    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res._getStatusCode()).toBe(401);
+    expect(res._isEndCalled()).toBe(true);
+    expect(res._getData()).toBe('');
+    expect(fetch).not.toHaveBeenCalled();
+    expect(requestOboToken).not.toHaveBeenCalled();
   });
 
   it('returns 405 when method is not POST', async () => {
