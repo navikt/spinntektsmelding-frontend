@@ -44,7 +44,7 @@ describe('Initiering Page', () => {
     expect(main).toContainElement(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Hvorfor må du sende inn inntektsmelding uten at Nav har bedt om det?'
+        name: 'Opprett inntektsmelding for et sykefravær'
       })
     );
     expect(main).toContainElement(screen.getByLabelText(/Ansattes fødselsnummer/i));

@@ -113,9 +113,7 @@ describe('InitieringFritatt page', () => {
   it('shows loading spinner before tilganger arrive', () => {
     (useArbeidsforhold as unknown as Mock).mockReturnValue({ data: undefined, error: undefined });
     render(<InitieringFritatt />);
-    expect(
-      screen.getByRole('heading', { name: 'Hvorfor må du sende inn inntektsmelding uten at Nav har bedt om det?' })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Opprett inntektsmelding for et sykefravær' })).toBeInTheDocument();
   });
 
   it.each(['tilganger', 'arbeidsforhold'])('waits for %s before showing employer choices', async (venterPaa) => {
