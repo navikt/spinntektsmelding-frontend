@@ -276,6 +276,7 @@ describe('Home Page', () => {
       render(<Home {...defaultHomeProps} slug='123' erEndringFraKvittering={true} dataFraBackend={false} />);
 
       await waitFor(() => expect(observedForm.getValues('agp.redusertLoennIAgp')).toEqual(redusertLoennIAgp));
+      expect(observedForm.getValues('fullLonn')).toBe('Nei');
       act(() => observedForm.setValue('fullLonn', 'Ja', { shouldDirty: true }));
       await waitFor(() => expect(observedForm.getValues('agp.redusertLoennIAgp')).toBeNull());
 
@@ -855,7 +856,8 @@ describe('Home Page', () => {
       (useBoundStore as unknown as Mock).mockImplementation((stateFn) =>
         stateFn(
           createMockState({
-            kvitteringData: null
+            kvitteringData: null,
+            hentPaakrevdOpplysningstyper: vi.fn().mockReturnValue([forespoerselType.arbeidsgiverperiode])
           })
         )
       );
@@ -869,35 +871,8 @@ describe('Home Page', () => {
         />
       );
 
-      expect(screen.getByTestId('banner')).toBeInTheDocument();
-    });
-
-    it('sets fullLonn to Nei and populates agp fields when kvitteringData has redusertLoennIAgp', () => {
-      (useBoundStore as unknown as Mock).mockImplementation((stateFn) =>
-        stateFn(
-          createMockState({
-            kvitteringData: {
-              agp: {
-                redusertLoennIAgp: {
-                  beloep: 5000,
-                  begrunnelse: 'Test begrunnelse'
-                }
-              }
-            }
-          })
-        )
-      );
-
-      render(
-        <Home
-          {...defaultHomeProps}
-          slug='550e8400-e29b-41d4-a716-446655440000'
-          erEndringFraKvittering={false}
-          dataFraBackend={false}
-        />
-      );
-
-      expect(screen.getByTestId('banner')).toBeInTheDocument();
+      expect(observedForm.getValues('fullLonn')).toBe('Ja');
+      expect(observedForm.getValues('agp.redusertLoennIAgp')).toBeNull();
     });
 
     it('sets kreverRefusjon to Ja and populates refusjon fields when kvitteringData has refusjon.beloepPerMaaned', () => {
@@ -923,7 +898,12 @@ describe('Home Page', () => {
         />
       );
 
-      expect(screen.getByTestId('banner')).toBeInTheDocument();
+      expect(observedForm.getValues('kreverRefusjon')).toBe('Ja');
+      expect(observedForm.getValues('refusjon')).toMatchObject({
+        beloepPerMaaned: 25000,
+        harEndringer: 'Nei',
+        endringer: []
+      });
     });
 
     it('sets refusjon.harEndringer to Ja when kvitteringData has refusjon endringer', () => {
@@ -952,7 +932,15 @@ describe('Home Page', () => {
         />
       );
 
-      expect(screen.getByTestId('banner')).toBeInTheDocument();
+      expect(observedForm.getValues('kreverRefusjon')).toBe('Ja');
+      expect(observedForm.getValues('refusjon')).toMatchObject({
+        beloepPerMaaned: 25000,
+        harEndringer: 'Ja',
+        endringer: [
+          { beloep: 20000, startdato: new Date(2023, 2, 1) },
+          { beloep: 15000, startdato: new Date(2023, 3, 1) }
+        ]
+      });
     });
 
     it('sets kreverRefusjon to Nei when dataFraBackend is false and no refusjon in kvitteringData', () => {
@@ -973,7 +961,8 @@ describe('Home Page', () => {
         />
       );
 
-      expect(screen.getByTestId('banner')).toBeInTheDocument();
+      expect(observedForm.getValues('kreverRefusjon')).toBe('Nei');
+      expect(observedForm.getValues('refusjon.beloepPerMaaned')).toBe(0);
     });
 
     it('does not set refusjon fields when dataFraBackend is false and kvitteringData is null', () => {
@@ -994,13 +983,15 @@ describe('Home Page', () => {
         />
       );
 
-      expect(screen.getByTestId('banner')).toBeInTheDocument();
+      expect(observedForm.getValues('kreverRefusjon')).toBeUndefined();
+      expect(observedForm.getValues('refusjon.beloepPerMaaned')).toBe(10000);
     });
 
-    it('does not override refusjon fields when dataFraBackend is true', () => {
+    it('uses the income amount instead of a stale receipt refund when dataFraBackend is true', () => {
       (useBoundStore as unknown as Mock).mockImplementation((stateFn) =>
         stateFn(
           createMockState({
+            bruttoinntekt: { bruttoInntekt: 45000, endringAarsaker: null },
             kvitteringData: {
               refusjon: {
                 beloepPerMaaned: 25000
@@ -1019,28 +1010,12 @@ describe('Home Page', () => {
         />
       );
 
-      expect(screen.getByTestId('banner')).toBeInTheDocument();
-    });
-
-    it('sets refusjon.beloepPerMaaned from inntekt when dataFraBackend is true', () => {
-      (useBoundStore as unknown as Mock).mockImplementation((stateFn) =>
-        stateFn(
-          createMockState({
-            bruttoinntekt: { bruttoInntekt: 45000, endringAarsaker: null }
-          })
-        )
-      );
-
-      render(
-        <Home
-          {...defaultHomeProps}
-          slug='550e8400-e29b-41d4-a716-446655440000'
-          erEndringFraKvittering={false}
-          dataFraBackend={true}
-        />
-      );
-
-      expect(screen.getByTestId('banner')).toBeInTheDocument();
+      expect(observedForm.getValues('kreverRefusjon')).toBeUndefined();
+      expect(observedForm.getValues('refusjon')).toMatchObject({
+        beloepPerMaaned: 45000,
+        harEndringer: undefined,
+        endringer: []
+      });
     });
 
     it('sets refusjon.beloepPerMaaned from inntekt when selvbestemtInnsending is true', () => {
@@ -1061,7 +1036,7 @@ describe('Home Page', () => {
         />
       );
 
-      expect(screen.getByTestId('banner')).toBeInTheDocument();
+      expect(observedForm.getValues('refusjon.beloepPerMaaned')).toBe(45000);
     });
   });
 });
