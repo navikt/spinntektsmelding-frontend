@@ -2,35 +2,16 @@ import { LonnISykefravaeret } from '../../state/state';
 import validerLonnUnderSykefravaeret from '../../validators/validerLonnUnderSykefravaeret';
 import { describe } from 'vitest';
 
-const lonnUS: LonnISykefravaeret = {
-  status: 'Nei',
-  beloep: 123
-};
-
 describe.concurrent('validerLonnUnderSykefravaeret', () => {
-  it('should return an empty array when everything is OK', () => {
-    expect(validerLonnUnderSykefravaeret(lonnUS)).toEqual([]);
+  it('should return no errors when status is Nei', () => {
+    expect(validerLonnUnderSykefravaeret({ status: 'Nei', beloep: 123 })).toEqual([]);
   });
 
-  it('should return an error when sluttdato is missing', () => {
-    const inputLUS: LonnISykefravaeret = {
-      status: 'Ja',
-      beloep: 123
-    };
-
-    expect(validerLonnUnderSykefravaeret(inputLUS)).toEqual([]);
+  it('should return no errors when status is Ja and the amount is valid', () => {
+    expect(validerLonnUnderSykefravaeret({ status: 'Ja', beloep: 123 })).toEqual([]);
   });
 
-  it('should return an empty array when sluttdato is present and status is Nei', () => {
-    const inputLUS: LonnISykefravaeret = {
-      status: 'Ja',
-      beloep: 123
-    };
-
-    expect(validerLonnUnderSykefravaeret(inputLUS)).toEqual([]);
-  });
-
-  it('should return an error when all params are missing', () => {
+  it('should return an error when the refund input is absent', () => {
     const expected = [
       {
         code: 'LONN_UNDER_SYKEFRAVAERET_MANGLER',
@@ -38,18 +19,7 @@ describe.concurrent('validerLonnUnderSykefravaeret', () => {
       }
     ];
 
-    expect(validerLonnUnderSykefravaeret(undefined as unknown as LonnISykefravaeret)).toEqual(expected);
-  });
-
-  it('should return an error when all params are missing', () => {
-    const expected = [
-      {
-        code: 'LONN_UNDER_SYKEFRAVAERET_MANGLER',
-        felt: 'lus-radio'
-      }
-    ];
-
-    expect(validerLonnUnderSykefravaeret(undefined as unknown as LonnISykefravaeret)).toEqual(expected);
+    expect(validerLonnUnderSykefravaeret(undefined)).toEqual(expected);
   });
 
   it('should return an error when status param is undefined in refusjon param', () => {
@@ -61,26 +31,6 @@ describe.concurrent('validerLonnUnderSykefravaeret', () => {
     ];
 
     expect(validerLonnUnderSykefravaeret({} as LonnISykefravaeret)).toEqual(expected);
-  });
-
-  it('should return an error when opphørsdato is missing', () => {
-    const inputLUS: LonnISykefravaeret = {
-      status: 'Ja',
-      beloep: 123
-    };
-
-    const expected: any = [];
-
-    expect(validerLonnUnderSykefravaeret(inputLUS)).toEqual(expected);
-  });
-
-  it('should return an empty array when everything is ok and lus status = Nei', () => {
-    const inputLUS: LonnISykefravaeret = {
-      status: 'Nei',
-      beloep: 123
-    };
-
-    expect(validerLonnUnderSykefravaeret(inputLUS)).toEqual([]);
   });
 
   it('should return an error when beløp is missing and and lus status = Ja', () => {

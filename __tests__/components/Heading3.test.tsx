@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import Heading3 from '../../components/Heading3/Heading3';
+import styles from '../../components/Heading3/Heading3.module.css';
 
 describe('Heading3', () => {
   it('renders a title text', () => {
@@ -35,41 +36,22 @@ describe('Heading3', () => {
     expect(HeadingTitle).toHaveClass('Test');
   });
 
-  it('renders without padding when unPadded is true', () => {
-    render(<Heading3 unPadded>Innholdstekst</Heading3>);
-
-    const HeadingTitle = screen.getByRole('heading', {
-      level: 3,
-      name: /Innholdstekst/i
-    });
-
-    expect(HeadingTitle).toBeInTheDocument();
-  });
-
-  it('renders with top padding when topPadded is true', () => {
-    render(<Heading3 topPadded>Innholdstekst</Heading3>);
-
-    const HeadingTitle = screen.getByRole('heading', {
-      level: 3,
-      name: /Innholdstekst/i
-    });
-
-    expect(HeadingTitle).toBeInTheDocument();
-  });
-
-  it('renders with both unPadded and topPadded props', () => {
+  it.each([
+    { unPadded: false, topPadded: false, expected: [styles.heading] },
+    { unPadded: true, topPadded: false, expected: [] },
+    { unPadded: false, topPadded: true, expected: [styles.heading, styles.heading_top] },
+    { unPadded: true, topPadded: true, expected: [styles.heading_top] }
+  ])('applies padding with unPadded=$unPadded and topPadded=$topPadded', ({ unPadded, topPadded, expected }) => {
     render(
-      <Heading3 unPadded topPadded>
+      <Heading3 unPadded={unPadded} topPadded={topPadded}>
         Innholdstekst
       </Heading3>
     );
 
-    const HeadingTitle = screen.getByRole('heading', {
-      level: 3,
-      name: /Innholdstekst/i
-    });
-
-    expect(HeadingTitle).toBeInTheDocument();
+    const heading = screen.getByRole('heading', { level: 3, name: 'Innholdstekst' });
+    expect([styles.heading, styles.heading_top].filter((className) => heading.classList.contains(className))).toEqual(
+      expected
+    );
   });
 
   it('should have no accessibility violations', async () => {

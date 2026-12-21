@@ -6,7 +6,7 @@ describe.concurrent('stringishToNumber', () => {
     expect(stringishToNumber('123')).toBe(123);
   });
 
-  it('should return a undefined when input is undefined', () => {
+  it('should return undefined when input is undefined', () => {
     expect(stringishToNumber(undefined)).toBeUndefined();
   });
 
@@ -16,10 +16,6 @@ describe.concurrent('stringishToNumber', () => {
 
   it('should return a undefined when input is empty string', () => {
     expect(stringishToNumber('')).toBeUndefined();
-  });
-
-  it('should return a undefined when input is undefined', () => {
-    expect(stringishToNumber(undefined)).toBeUndefined();
   });
 
   it('should return a number when input is string big number', () => {
