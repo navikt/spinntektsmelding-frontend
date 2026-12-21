@@ -102,9 +102,7 @@ describe('InitieringAnnet page', () => {
     render(<InitieringAnnet />);
 
     // should render heading and a loading indicator
-    expect(
-      screen.getByText(/Hvorfor må du sende inn inntektsmelding uten at Nav har bedt om det?/)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Opprett inntektsmelding for et sykefravær/)).toBeInTheDocument();
     // expect(screen.getByRole('status')).toBeInTheDocument(); // Loading uses role="status"
   });
 

@@ -9,14 +9,16 @@ type InitieringLayoutProps = Readonly<{
   children: ReactNode;
   bannertittel?: string;
   sidetittel?: string;
+  undertittel?: string;
 }>;
 
 export default function InitieringLayout({
   children,
   bannertittel = 'Inntektsmelding',
-  sidetittel = 'Inntektsmelding sykepenger'
+  sidetittel = 'Inntektsmelding sykepenger',
+  undertittel = 'Opprett inntektsmelding for et sykefravær'
 }: InitieringLayoutProps) {
-  const tittelTekst = 'Hvorfor må du sende inn inntektsmelding uten at Nav har bedt om det?';
+  const tittelTekst = undertittel;
 
   return (
     <div className={styles.container}>
