@@ -152,61 +152,20 @@ describe('EndringAarsakVisning', () => {
     expect(await screen.findByText(/15.12.2025/)).toBeInTheDocument();
   });
 
-  it('should show Feilregistrert data.', async () => {
-    const endrinAarsak: EndringAarsak = { aarsak: begrunnelseEndringBruttoinntekt.Feilregistrert };
-    const { container } = render(<EndringAarsakVisning endringAarsak={endrinAarsak} />);
-
-    const results = await axe(container);
-
-    expect(results).toHaveNoViolations();
-
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it('should show Bonus data.', async () => {
-    const endrinAarsak: EndringAarsak = { aarsak: begrunnelseEndringBruttoinntekt.Bonus };
-    const { container } = render(<EndringAarsakVisning endringAarsak={endrinAarsak} />);
-
-    const results = await axe(container);
-
-    expect(results).toHaveNoViolations();
+  it.each([
+    { aarsak: begrunnelseEndringBruttoinntekt.Feilregistrert },
+    { aarsak: begrunnelseEndringBruttoinntekt.Bonus },
+    { aarsak: begrunnelseEndringBruttoinntekt.Nyansatt },
+    { aarsak: begrunnelseEndringBruttoinntekt.Ferietrekk }
+  ] satisfies EndringAarsak[])('renders no details for $aarsak', (endringAarsak) => {
+    const { container } = render(<EndringAarsakVisning endringAarsak={endringAarsak} />);
 
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('should show Nyansatt data.', async () => {
-    const endrinAarsak: EndringAarsak = { aarsak: begrunnelseEndringBruttoinntekt.Nyansatt };
-    const { container } = render(<EndringAarsakVisning endringAarsak={endrinAarsak} />);
-
-    const results = await axe(container);
-
-    expect(results).toHaveNoViolations();
-
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it('should show default data.', async () => {
+  it('renders no details for an unknown reason', () => {
     const endrinAarsak = { aarsak: 'Ukjent' };
-    const { container } = render(
-      <EndringAarsakVisning
-        endringAarsak={endrinAarsak as unknown as ComponentProps<typeof EndringAarsakVisning>['endringAarsak']}
-      />
-    );
-
-    const results = await axe(container);
-
-    expect(results).toHaveNoViolations();
-
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it('should show Ferietrekk data.', async () => {
-    const endrinAarsak: EndringAarsak = { aarsak: begrunnelseEndringBruttoinntekt.Nyansatt };
-    const { container } = render(<EndringAarsakVisning endringAarsak={endrinAarsak} />);
-
-    const results = await axe(container);
-
-    expect(results).toHaveNoViolations();
+    const { container } = render(<EndringAarsakVisning endringAarsak={endrinAarsak as EndringAarsak} />);
 
     expect(container).toBeEmptyDOMElement();
   });
