@@ -1,4 +1,5 @@
 {
+  "entry": ["scripts/smoke-test-pino-socket.mjs"],
   "ignore": [
     "next-logger.config.mjs",
     "__mocks__/**",

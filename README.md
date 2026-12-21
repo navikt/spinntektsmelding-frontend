@@ -63,6 +63,10 @@ slik at logger og traces kan kobles sammen i Grafana. Uten aktiv span utelates f
 Ikke registrer en ekstra OpenTelemetry-SDK ved siden av Nais-agenten.
 Ikke logg tokens, request-/response-body eller personopplysninger.
 
+Docker-imaget bruker `pino-socket` og dets avhengigheter fra den låste pnpm-installasjonen via
+Next.js sin standalone-output. [Docker-bygget](./Dockerfile) sjekker at Pino-workeren kan sende
+en syntetisk logg til en lokal TCP-lytter før imaget publiseres.
+
 Begge innsendingsflytene oppretter Faro-spannen `send_inntektsmelding` i
 [utils/postInnsending.ts](./utils/postInnsending.ts). Den dekker POST-kallet og behandling
 av resultatet, inkludert navigering ved suksess, men ikke lokal skjemavalidering.

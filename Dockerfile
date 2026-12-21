@@ -51,16 +51,6 @@ RUN npm install -g --force --ignore-scripts "$(node -p "require('./package.json'
 RUN --mount=type=cache,target=/app/.next/cache \
     pnpm build
 
-# pino loads its transports (here pino-socket, used by @navikt/next-logger's
-# team-logger) in a worker thread via a dynamic string target. Next.js' output
-# file tracing can't see this dynamic require, so pino-socket and its transitive
-# dependencies are never copied into .next/standalone. We install a flat,
-# self-contained copy (matching the version pnpm resolved) into the standalone
-# node_modules so the transport can be resolved at runtime.
-RUN PS_VER=$(node -p "require('./node_modules/pino-socket/package.json').version") \
-    && npm install --prefix /tmp/pino-socket "pino-socket@${PS_VER}" --omit=dev --ignore-scripts --no-audit --no-fund \
-    && cp -R /tmp/pino-socket/node_modules/. /app/.next/standalone/node_modules/
-
 # Production image, copy all the files and run next
 FROM cgr.dev/chainguard/node:latest AS runner
 WORKDIR /app
@@ -77,6 +67,9 @@ COPY --from=builder --chown=node:node --chmod=0555 /app/.next/standalone ./
 COPY --from=builder --chown=node:node --chmod=0555 /app/.next/static ./.next/static
 
 USER node
+
+RUN --network=none --mount=type=bind,source=scripts/smoke-test-pino-socket.mjs,target=/app/smoke-test-pino-socket.mjs \
+    ["node", "/app/smoke-test-pino-socket.mjs"]
 
 EXPOSE 3000
 
