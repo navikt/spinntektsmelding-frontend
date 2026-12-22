@@ -17,7 +17,10 @@ const SelvbestemtAvsenderSchema = AvsenderSchema.extend({
 const SelvbestemtTypeSchema = z.object({
   type: z.enum({ ...SelvbestemtTypeConst, Fisker: HistoriskFisker }),
   id: z.uuid(),
-  selvbestemtSituasjon: z.enum(SelvbestemtTypeConst).or(z.null()).optional()
+  selvbestemtSituasjon: z
+    .enum({ ...SelvbestemtTypeConst, Fisker: HistoriskFisker })
+    .or(z.null())
+    .optional()
 });
 
 const SelvbestemtAgpSchema = z
