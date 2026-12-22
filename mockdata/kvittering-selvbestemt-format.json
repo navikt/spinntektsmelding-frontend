@@ -2,8 +2,9 @@
   "selvbestemtInntektsmelding": {
     "id": "b324d558-96bf-4b70-ad2f-db5aa15c6a15",
     "type": {
-      "type": "Fisker",
-      "id": "5764511a-57d2-48b7-b85c-de886283aaf9"
+      "type": "UtenArbeidsforhold",
+      "id": "5764511a-57d2-48b7-b85c-de886283aaf9",
+      "selvbestemtSituasjon": "UtmeldtAaRegisteret"
     },
     "sykmeldt": {
       "fnr": "10107400090",
