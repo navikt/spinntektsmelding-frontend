@@ -69,7 +69,8 @@ const Kvittering: NextPage<InferGetServerSidePropsType<typeof getServerSideProps
     setBehandlingsdager,
     sykmeldt,
     avsender,
-    setArbeidsgiverperiodeDisabled
+    setArbeidsgiverperiodeDisabled,
+    setAarsakSelvbestemtInnsending
   ] = useBoundStore(
     useShallow((state) => [
       state.kvitteringData,
@@ -81,7 +82,8 @@ const Kvittering: NextPage<InferGetServerSidePropsType<typeof getServerSideProps
       state.setBehandlingsdager,
       state.sykmeldt,
       state.avsender,
-      state.setArbeidsgiverperiodeDisabled
+      state.setArbeidsgiverperiodeDisabled,
+      state.setAarsakSelvbestemtInnsending
     ])
   );
   const kvitteringInit = useKvitteringInit();
@@ -167,6 +169,10 @@ const Kvittering: NextPage<InferGetServerSidePropsType<typeof getServerSideProps
       lagredeEgenmeldingsperioder
     );
     kvitteringInit({ kvitteringNavNo: kvittering });
+
+    if (kvitteringDokument?.type?.selvbestemtSituasjon) {
+      setAarsakSelvbestemtInnsending(kvitteringDokument.type.selvbestemtSituasjon);
+    }
     // Må lagre data som kan endres i hovedskjema - Slutt
     if (ingenArbeidsgiverperioder) {
       setArbeidsgiverperiodeDisabled(true);

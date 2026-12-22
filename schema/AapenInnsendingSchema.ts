@@ -36,10 +36,7 @@ const AapenInnsendingSchema = InnsendingSchema.extend({
     }),
   arbeidsforholdType: TypeArbeidsforholdSchema,
   soeknadIder: z.array(z.uuid()).optional(),
-  selvbestemtSituasjon: z
-    .enum({ ...SelvbestemtTypeConst, Fisker: HistoriskFisker })
-    .or(z.null())
-    .optional()
+  selvbestemtSituasjon: z.enum(SelvbestemtTypeConst).or(z.null()).optional()
 }).superRefine(superRefineInnsending);
 
 export default AapenInnsendingSchema;
