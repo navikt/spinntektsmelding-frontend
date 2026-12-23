@@ -1,6 +1,5 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { logger } from '@navikt/next-logger';
 import Kvittering, { getServerSideProps } from '../../../pages/kvittering/agi/[kvittid]';
 import { expect, vi, describe, it, beforeAll, beforeEach, afterEach } from 'vitest';
 import useBoundStore from '../../../state/useBoundStore';
@@ -12,7 +11,7 @@ import legacyKvitteringsdata from '../../../mockdata/selvbestemt-kvittering.json
 import legacyKvitteringsdataUtenAgp from '../../../mockdata/selvbestemt-kvittering-uten-agp.json';
 import kvitteringsdataEksterntSystem from '../../../mockdata/kvittering-eksternt-system.json';
 import legacyKvitteringsdataBehandlingsdager from '../../../mockdata/kvittering-behandlingsdager.json';
-import kvitteringsdataBackend from '../../../mockdata/kvittering-selvbestemt-format.json';
+import kvitteringsresponsBackend from '../../../mockdata/kvittering-selvbestemt-format.json';
 import { SelvbestemtInntektsmeldingSchema } from '../../../schema/SelvbestemtKvitteringSchema';
 import AapenInnsendingSchema from '../../../schema/AapenInnsendingSchema';
 import FullInnsendingSchema from '../../../schema/FullInnsendingSchema';
@@ -22,6 +21,7 @@ import { serverSideContext } from '../../utils/serverSideContext';
 import type { ComponentProps } from 'react';
 
 type BackendKvittering = NonNullable<ComponentProps<typeof Kvittering>['kvittering']>;
+const kvitteringsdataBackend = kvitteringsresponsBackend.success;
 const kvitteringsdata = legacyKvitteringsdata as unknown as { selvbestemtInntektsmelding: BackendKvittering };
 const kvitteringsdataUtenAgp = legacyKvitteringsdataUtenAgp as unknown as {
   selvbestemtInntektsmelding: BackendKvittering;
@@ -37,21 +37,7 @@ vi.mock('@navikt/oasis', () => ({
 }));
 
 vi.mock('../../../utils/hentKvitteringsdataAgiSSR', () => ({
-  default: vi.fn(() =>
-    Promise.resolve({
-      data: {
-        selvbestemtInntektsmelding: {
-          sykmeldt: { navn: 'Test Person', fnr: '12345678910' },
-          avsender: { orgnr: '123456789', orgNavn: 'Test Org', navn: 'Avsender', tlf: '12345678' },
-          sykmeldingsperioder: [{ fom: '2023-01-01', tom: '2023-01-15' }],
-          agp: { perioder: [] },
-          inntekt: { beloep: 50000, inntektsdato: '2023-01-01' },
-          refusjon: { beloepPerMaaned: 50000 },
-          mottatt: '2023-01-20T10:00:00Z'
-        }
-      }
-    })
-  )
+  default: vi.fn(() => Promise.resolve({ data: kvitteringsresponsBackend }))
 }));
 
 vi.mock('../../../utils/redirectTilLogin', () => ({
@@ -825,39 +811,7 @@ describe('getServerSideProps', () => {
     }
     expect(result.props.kvittid).toBe('8d50ef20-37b5-4829-ad83-56219e70b375');
     expect(result.props.dataFraBackend).toBe(true);
-    expect(result.props.kvittering).toMatchObject({
-      sykmeldt: { navn: 'Test Person' },
-      mottatt: '2023-01-20T10:00:00Z'
-    });
-  });
-
-  it('logs only receipt response metadata in dev-gcp', async () => {
-    const originalCluster = process.env.NAIS_CLUSTER_NAME;
-    const logInfo = vi.spyOn(logger, 'info').mockImplementation(() => undefined);
-    const context = serverSideContext({ kvittid: '8d50ef20-37b5-4829-ad83-56219e70b375' });
-
-    try {
-      vi.stubEnv('NAIS_CLUSTER_NAME', 'prod-gcp');
-      await getServerSideProps(context);
-      expect(logInfo).not.toHaveBeenCalled();
-
-      vi.stubEnv('NAIS_CLUSTER_NAME', 'dev-gcp');
-      await getServerSideProps(context);
-      expect(logInfo).toHaveBeenCalledExactlyOnceWith(
-        {
-          kvitteringStatus: 200,
-          fromSubmit: false,
-          harResponsobjekt: true,
-          harSelvbestemtInntektsmelding: true,
-          harSuccess: false,
-          harData: false
-        },
-        'Format på selvbestemt kvitteringsrespons'
-      );
-    } finally {
-      vi.stubEnv('NAIS_CLUSTER_NAME', originalCluster);
-      logInfo.mockRestore();
-    }
+    expect(result.props.kvittering).toEqual(kvitteringsdataBackend.selvbestemtInntektsmelding);
   });
 
   it('redirects to login when token is missing in production', async () => {

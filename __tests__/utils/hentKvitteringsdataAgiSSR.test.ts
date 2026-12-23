@@ -38,7 +38,9 @@ describe('hentKvitteringsdataAgiSSR', () => {
 
     expect(fetchKvitteringsdataSSR).toHaveBeenCalledWith('http://api-host/api/kvittering', 'test-slug', 'test-token');
     expect(result).toEqual(mockData);
-    expect(result.data?.selvbestemtInntektsmelding.mottatt).toBe(kvittering.selvbestemtInntektsmelding.mottatt);
+    expect(result.data?.success.selvbestemtInntektsmelding.mottatt).toBe(
+      kvittering.success.selvbestemtInntektsmelding.mottatt
+    );
   });
 
   it('should call fetchKvitteringsdataSSR without token when token is undefined', async () => {
