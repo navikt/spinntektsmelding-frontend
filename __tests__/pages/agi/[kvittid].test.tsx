@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { logger } from '@navikt/next-logger';
 import Kvittering, { getServerSideProps } from '../../../pages/kvittering/agi/[kvittid]';
 import { expect, vi, describe, it, beforeAll, beforeEach, afterEach } from 'vitest';
 import useBoundStore from '../../../state/useBoundStore';
@@ -828,6 +829,35 @@ describe('getServerSideProps', () => {
       sykmeldt: { navn: 'Test Person' },
       mottatt: '2023-01-20T10:00:00Z'
     });
+  });
+
+  it('logs only receipt response metadata in dev-gcp', async () => {
+    const originalCluster = process.env.NAIS_CLUSTER_NAME;
+    const logInfo = vi.spyOn(logger, 'info').mockImplementation(() => undefined);
+    const context = serverSideContext({ kvittid: '8d50ef20-37b5-4829-ad83-56219e70b375' });
+
+    try {
+      vi.stubEnv('NAIS_CLUSTER_NAME', 'prod-gcp');
+      await getServerSideProps(context);
+      expect(logInfo).not.toHaveBeenCalled();
+
+      vi.stubEnv('NAIS_CLUSTER_NAME', 'dev-gcp');
+      await getServerSideProps(context);
+      expect(logInfo).toHaveBeenCalledExactlyOnceWith(
+        {
+          kvitteringStatus: 200,
+          fromSubmit: false,
+          harResponsobjekt: true,
+          harSelvbestemtInntektsmelding: true,
+          harSuccess: false,
+          harData: false
+        },
+        'Format på selvbestemt kvitteringsrespons'
+      );
+    } finally {
+      vi.stubEnv('NAIS_CLUSTER_NAME', originalCluster);
+      logInfo.mockRestore();
+    }
   });
 
   it('redirects to login when token is missing in production', async () => {

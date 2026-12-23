@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
 import { InferGetServerSidePropsType, NextPage, GetServerSidePropsContext } from 'next';
+import { logger } from '@navikt/next-logger';
 import Head from 'next/head';
 
 import BannerUtenVelger from '../../../components/BannerUtenVelger/BannerUtenVelger';
@@ -336,10 +337,26 @@ export async function getServerSideProps(context: GetServerSidePropsContext<{ kv
     return { notFound: true as const };
   }
 
+  const respons = result.props.kvittering;
+  if (process.env.NAIS_CLUSTER_NAME === 'dev-gcp') {
+    const harResponsobjekt = typeof respons === 'object' && respons !== null;
+    logger.info(
+      {
+        kvitteringStatus: result.props.kvitteringStatus,
+        fromSubmit: Boolean(context.query.fromSubmit),
+        harResponsobjekt,
+        harSelvbestemtInntektsmelding: harResponsobjekt && Object.hasOwn(respons, 'selvbestemtInntektsmelding'),
+        harSuccess: harResponsobjekt && Object.hasOwn(respons, 'success'),
+        harData: harResponsobjekt && Object.hasOwn(respons, 'data')
+      },
+      'Format på selvbestemt kvitteringsrespons'
+    );
+  }
+
   return {
     props: {
       ...result.props,
-      kvittering: result.props.kvittering?.selvbestemtInntektsmelding ?? null
+      kvittering: respons?.selvbestemtInntektsmelding ?? null
     }
   };
 }
