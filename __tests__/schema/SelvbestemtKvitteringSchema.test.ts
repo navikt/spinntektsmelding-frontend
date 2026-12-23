@@ -78,6 +78,27 @@ describe('SelvbestemtKvitteringSchema', () => {
       expect(result.success).toBe(true);
     });
 
+    it('accepts a legacy Selvbestemt receipt and preserves the vedtaksperiodeId', () => {
+      const vedtaksperiodeId = '123e4567-e89b-12d3-a456-426614174002';
+      const result = SelvbestemtInntektsmeldingSchema.parse({
+        ...validSelvbestemtInntektsmelding,
+        type: { ...validSelvbestemtInntektsmelding.type, type: 'Selvbestemt' },
+        vedtaksperiodeId
+      });
+
+      expect(result.type.type).toBe('Selvbestemt');
+      expect(result.vedtaksperiodeId).toBe(vedtaksperiodeId);
+    });
+
+    it('rejects an invalid vedtaksperiodeId when present', () => {
+      const result = SelvbestemtInntektsmeldingSchema.safeParse({
+        ...validSelvbestemtInntektsmelding,
+        vedtaksperiodeId: 'invalid-uuid'
+      });
+
+      expect(result.error?.issues[0]?.path).toEqual(['vedtaksperiodeId']);
+    });
+
     it('ignores legacy naturalytelser nested under inntekt', () => {
       const result = SelvbestemtInntektsmeldingSchema.parse({
         ...validSelvbestemtInntektsmelding,

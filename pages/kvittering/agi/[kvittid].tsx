@@ -132,11 +132,7 @@ const Kvittering: NextPage<InferGetServerSidePropsType<typeof getServerSideProps
   });
 
   const vedtaksperiodeId =
-    kvitteringDokument &&
-    'vedtaksperiodeId' in kvitteringDokument &&
-    typeof kvitteringDokument.vedtaksperiodeId === 'string'
-      ? kvitteringDokument.vedtaksperiodeId
-      : undefined;
+    typeof kvitteringDokument?.vedtaksperiodeId === 'string' ? kvitteringDokument.vedtaksperiodeId : undefined;
 
   const onSetVedtaksperiodeId = useEffectEvent((vedtaksperiodeId: string) => {
     setVedtaksperiodeId(vedtaksperiodeId);

@@ -74,10 +74,13 @@ describe('Kvittering', () => {
   it('updates vedtaksperiodeId only when the backend ID changes', () => {
     const setVedtaksperiodeId = vi.fn();
     useBoundStore.setState({ setVedtaksperiodeId });
-    const kvittering = {
-      ...kvitteringsdata.selvbestemtInntektsmelding,
-      vedtaksperiodeId: '123e4567-e89b-12d3-a456-426614174000'
-    };
+    const source = kvitteringsdataBackend.selvbestemtInntektsmelding;
+    const vedtaksperiodeId = '123e4567-e89b-12d3-a456-426614174000';
+    const kvittering = SelvbestemtInntektsmeldingSchema.parse({
+      ...source,
+      type: { ...source.type, type: 'Selvbestemt' },
+      vedtaksperiodeId
+    });
     const props = {
       kvittid: '8d50ef20-37b5-4829-ad83-56219e70b375',
       kvittering,
@@ -86,7 +89,7 @@ describe('Kvittering', () => {
     };
     const { rerender } = render(<Kvittering {...props} />);
 
-    expect(setVedtaksperiodeId).toHaveBeenCalledExactlyOnceWith(kvittering.vedtaksperiodeId);
+    expect(setVedtaksperiodeId).toHaveBeenCalledExactlyOnceWith(vedtaksperiodeId);
 
     rerender(<Kvittering {...props} kvittering={{ ...kvittering }} />);
     expect(setVedtaksperiodeId).toHaveBeenCalledTimes(1);

@@ -15,7 +15,7 @@ const SelvbestemtAvsenderSchema = AvsenderSchema.extend({
 });
 
 const SelvbestemtTypeSchema = z.object({
-  type: z.enum({ ...SelvbestemtTypeConst, Fisker: HistoriskFisker }),
+  type: z.enum({ ...SelvbestemtTypeConst, Fisker: HistoriskFisker, Selvbestemt: 'Selvbestemt' }),
   id: z.uuid(),
   selvbestemtSituasjon: z.enum(SelvbestemtTypeConst).optional()
 });
@@ -58,7 +58,8 @@ export const SelvbestemtInntektsmeldingSchema = z.object({
   refusjon: SelvbestemtRefusjonSchema,
   naturalytelser: ApiNaturalytelserSchema,
   aarsakInnsending: AarsakInnsendingSchema,
-  mottatt: z.iso.datetime({ offset: true })
+  mottatt: z.iso.datetime({ offset: true }),
+  vedtaksperiodeId: z.uuid().optional()
 });
 
 export const SelvbestemtKvitteringSchema = z.object({
