@@ -15,7 +15,7 @@ import useBoundStore from '../../../state/useBoundStore';
 import { isValid } from 'date-fns';
 
 import isValidUUID from '../../../utils/isValidUUID';
-import hentKvitteringsdataAgiSSR, { SelvbestemtKvitteringResponse } from '../../../utils/hentKvitteringsdataAgiSSR';
+import hentKvitteringsdataAgiSSR from '../../../utils/hentKvitteringsdataAgiSSR';
 import PersonVisning from '../../../components/PersonVisning/PersonVisning';
 import { MottattPeriode } from '../../../schema/ForespurtDataSchema';
 import useKvitteringInit from '../../../state/useKvitteringInit';
@@ -35,7 +35,10 @@ import KvitteringRefusjon from '../../../components/kvittering/KvitteringRefusjo
 import KvitteringNaturalytelser from '../../../components/kvittering/KvitteringNaturalytelser';
 import KvitteringFooter from '../../../components/kvittering/KvitteringFooter';
 import FaisuKvittering from '../../../components/FaisuKvittering/FaisuKvittering';
-import { SelvbestemtInntektsmeldingSchema } from '../../../schema/SelvbestemtKvitteringSchema';
+import {
+  SelvbestemtInntektsmeldingSchema,
+  type SelvbestemtKvittering
+} from '../../../schema/SelvbestemtKvitteringSchema';
 import { Periode } from '../../../state/state';
 import formatIsoDate from '../../../utils/formatIsoDate';
 
@@ -319,10 +322,10 @@ function tilApiPerioder(perioder: Periode[] | undefined): MottattPeriode[] {
 }
 
 export async function getServerSideProps(context: GetServerSidePropsContext<{ kvittid: string }>) {
-  const result = await getKvitteringServerSideProps<SelvbestemtKvitteringResponse>({
+  const result = await getKvitteringServerSideProps<SelvbestemtKvittering>({
     context,
     fetchKvittering: hentKvitteringsdataAgiSSR,
-    checkDataFraBackend: (data, fromSubmit) => !fromSubmit && !!data?.success?.selvbestemtInntektsmelding,
+    checkDataFraBackend: (data, fromSubmit) => !fromSubmit && !!data?.selvbestemtInntektsmelding,
     errorLogMessage: 'Error fetching selvbestemt kvittering:'
   });
 
@@ -336,7 +339,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext<{ kv
   return {
     props: {
       ...result.props,
-      kvittering: result.props.kvittering?.success?.selvbestemtInntektsmelding ?? null
+      kvittering: result.props.kvittering?.selvbestemtInntektsmelding ?? null
     }
   };
 }

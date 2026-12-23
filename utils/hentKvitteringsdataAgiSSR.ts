@@ -1,14 +1,10 @@
-import { SelvbestemtKvittering } from '../schema/SelvbestemtKvitteringSchema';
+import type { SelvbestemtKvittering } from '../schema/SelvbestemtKvitteringSchema';
 import fetchKvitteringsdataSSR from './fetchKvitteringsdataSSR';
-
-export type SelvbestemtKvitteringResponse = {
-  success: SelvbestemtKvittering;
-};
 
 export default function hentKvitteringsdataAgiSSR(
   pathSlug?: string | Array<string>,
   token?: string
-): Promise<{ data: SelvbestemtKvitteringResponse | null }> {
+): Promise<{ data: SelvbestemtKvittering | null }> {
   if (Array.isArray(pathSlug)) {
     return Promise.resolve({ data: null });
   }

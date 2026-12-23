@@ -39,16 +39,14 @@ vi.mock('../../../utils/hentKvitteringsdataAgiSSR', () => ({
   default: vi.fn(() =>
     Promise.resolve({
       data: {
-        success: {
-          selvbestemtInntektsmelding: {
-            sykmeldt: { navn: 'Test Person', fnr: '12345678910' },
-            avsender: { orgnr: '123456789', orgNavn: 'Test Org', navn: 'Avsender', tlf: '12345678' },
-            sykmeldingsperioder: [{ fom: '2023-01-01', tom: '2023-01-15' }],
-            agp: { perioder: [] },
-            inntekt: { beloep: 50000, inntektsdato: '2023-01-01' },
-            refusjon: { beloepPerMaaned: 50000 },
-            mottatt: '2023-01-20T10:00:00Z'
-          }
+        selvbestemtInntektsmelding: {
+          sykmeldt: { navn: 'Test Person', fnr: '12345678910' },
+          avsender: { orgnr: '123456789', orgNavn: 'Test Org', navn: 'Avsender', tlf: '12345678' },
+          sykmeldingsperioder: [{ fom: '2023-01-01', tom: '2023-01-15' }],
+          agp: { perioder: [] },
+          inntekt: { beloep: 50000, inntektsdato: '2023-01-01' },
+          refusjon: { beloepPerMaaned: 50000 },
+          mottatt: '2023-01-20T10:00:00Z'
         }
       }
     })

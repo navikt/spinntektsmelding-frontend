@@ -99,7 +99,7 @@ export const handlers = [
     }
 
     if (data) {
-      return HttpResponse.json({ success: data });
+      return HttpResponse.json(data);
     }
     return new HttpResponse(null, { status: 404 });
   }),
