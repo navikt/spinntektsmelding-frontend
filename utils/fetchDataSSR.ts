@@ -39,7 +39,8 @@ const fetchDataSSR = (url: string, forespoerselId: string, token?: string) => {
         .catch((error) => {
           const jsonError = new NetworkError('An error occurred while decoding the data.');
           safeTeamLogger.warn(
-            'Feil ved dekoding av backendrespons for forespørselId: ' + forespoerselId + ' - ' + JSON.stringify(error)
+            'Feil ved dekoding av backendrespons for forespørselId: ' + forespoerselId + ' - %s',
+            error instanceof Error ? error.message : String(error)
           );
           jsonError.status = error.status;
           throw jsonError;
