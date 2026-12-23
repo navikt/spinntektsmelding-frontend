@@ -44,7 +44,7 @@ vi.mock('../../../utils/hentKvitteringsdataAgiSSR', () => ({
             sykmeldt: { navn: 'Test Person', fnr: '12345678910' },
             avsender: { orgnr: '123456789', orgNavn: 'Test Org', navn: 'Avsender', tlf: '12345678' },
             sykmeldingsperioder: [{ fom: '2023-01-01', tom: '2023-01-15' }],
-            agp: { perioder: [], egenmeldinger: [] },
+            agp: { perioder: [] },
             inntekt: { beloep: 50000, inntektsdato: '2023-01-01' },
             refusjon: { beloepPerMaaned: 50000 },
             mottatt: '2023-01-20T10:00:00Z'
@@ -265,10 +265,8 @@ describe('Kvittering', () => {
     expect(state.sykmeldingsperioder?.map(({ fom, tom }) => ({ fom, tom }))).toEqual(
       sykmeldingsperioder.map(({ fom, tom }) => ({ fom, tom }))
     );
-    expect(state.kvitteringData?.agp).toMatchObject({
-      egenmeldinger,
-      redusertLoennIAgp: source.agp?.redusertLoennIAgp ?? null
-    });
+    expect(state.kvitteringData?.agp).toEqual(source.agp);
+    expect(state.egenmeldingsperioder).toEqual(egenmeldingsperioder);
     expect(state.kvitteringData?.inntekt?.beloep).toBe(source.inntekt.beloep);
     expect(state.kvitteringData?.inntekt?.endringAarsaker).toEqual(source.inntekt.endringAarsaker);
     expect(state.kvitteringData?.refusjon?.endringer).toEqual([]);
@@ -319,15 +317,10 @@ describe('Kvittering', () => {
   it('initializes backend data only when editing and preserves its periods and income', async () => {
     const user = userEvent.setup();
     const source = SelvbestemtInntektsmeldingSchema.parse(kvitteringsdataBackend.selvbestemtInntektsmelding);
-    const egenmeldinger = [{ fom: '2025-10-30', tom: '2025-10-31' }];
-    const kvittering = {
-      ...source,
-      agp: source.agp ? { ...source.agp, egenmeldinger } : null
-    };
     const gamlePerioder = [{ id: 'gammel', fom: parseIsoDate('2020-01-01'), tom: parseIsoDate('2020-01-02') }];
     useBoundStore.setState({ sykmeldingsperioder: gamlePerioder, egenmeldingsperioder: gamlePerioder });
 
-    render(<Kvittering kvittid={source.id} kvittering={kvittering} dataFraBackend={true} kvitteringStatus={200} />);
+    render(<Kvittering kvittid={source.id} kvittering={source} dataFraBackend={true} kvitteringStatus={200} />);
 
     expect(useBoundStore.getState().sykmeldingsperioder).toEqual(gamlePerioder);
     await user.click(screen.getAllByRole('button', { name: /Endre/i })[0]);
@@ -337,8 +330,9 @@ describe('Kvittering', () => {
     expect(state.sykmeldingsperioder?.map(({ fom, tom }) => ({ fom, tom }))).toEqual(
       source.sykmeldingsperioder.map((periode) => ({ fom: parseIsoDate(periode.fom), tom: parseIsoDate(periode.tom) }))
     );
-    expect(state.kvitteringData?.agp).toMatchObject({ egenmeldinger, perioder: source.agp?.perioder });
+    expect(state.kvitteringData?.agp).toEqual(source.agp);
     expect(state.kvitteringData?.inntekt).toMatchObject(source.inntekt);
+    expect(state.kvitteringData?.inntekt).not.toHaveProperty('naturalytelser');
     expect(state.kvitteringData?.naturalytelser).toEqual(source.naturalytelser);
     expect(state.kvitteringData?.refusjon).toBeNull();
     expect(KvitteringNavNoInitSchema.shape.skjema.safeParse(state.kvitteringData).success).toBe(true);
@@ -384,7 +378,6 @@ describe('Kvittering', () => {
         ? {
             ...source.agp,
             perioder: source.agp.perioder?.map((p) => ({ ...p })) ?? [],
-            egenmeldinger: source.agp.egenmeldinger?.map((e) => ({ ...e })) ?? [],
             redusertLoennIAgp: source.agp.redusertLoennIAgp ? { ...source.agp.redusertLoennIAgp } : null
           }
         : null,
