@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import hentKvitteringsdataSSR from '../../utils/hentKvitteringsdataSSR';
 import fetchKvitteringsdataSSR from '../../utils/fetchKvitteringsdataSSR';
-import { z } from 'zod';
 
 vi.mock('../../utils/fetchKvitteringsdataSSR');
 
@@ -98,6 +97,8 @@ describe('hentKvitteringsdataSSR', () => {
       data: { visGeneriskKvittering: true }
     });
 
-    await expect(hentKvitteringsdataSSR('test-slug', 'test-token')).rejects.toBeInstanceOf(z.ZodError);
+    await expect(hentKvitteringsdataSSR('test-slug', 'test-token')).rejects.toThrow(
+      'Ugyldig respons ved henting av kvittering'
+    );
   });
 });

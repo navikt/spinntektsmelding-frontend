@@ -66,5 +66,4 @@ export const SelvbestemtKvitteringSchema = z.object({
   selvbestemtInntektsmelding: SelvbestemtInntektsmeldingSchema
 });
 
-export type SelvbestemtKvittering = z.infer<typeof SelvbestemtKvitteringSchema>;
 export type SelvbestemtKontrakttype = z.infer<typeof SelvbestemtTypeSchema>['type'];

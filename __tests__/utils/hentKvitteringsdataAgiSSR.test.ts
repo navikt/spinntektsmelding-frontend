@@ -52,4 +52,30 @@ describe('hentKvitteringsdataAgiSSR', () => {
     expect(fetchKvitteringsdataSSR).toHaveBeenCalledWith('http://api-host/api/kvittering', 'test-slug', undefined);
     expect(result).toEqual(mockData);
   });
+
+  it.each([
+    ['success', kvittering.success],
+    [
+      'sykmeldt',
+      {
+        success: {
+          selvbestemtInntektsmelding: { ...kvittering.success.selvbestemtInntektsmelding, sykmeldt: undefined }
+        }
+      }
+    ],
+    [
+      'avsender',
+      {
+        success: {
+          selvbestemtInntektsmelding: { ...kvittering.success.selvbestemtInntektsmelding, avsender: undefined }
+        }
+      }
+    ]
+  ])('rejects a 200 response missing %s', async (_felt, data) => {
+    vi.mocked(fetchKvitteringsdataSSR).mockResolvedValue({ status: 200, data });
+
+    await expect(hentKvitteringsdataAgiSSR('test-slug', 'test-token')).rejects.toThrow(
+      'Ugyldig respons ved henting av selvbestemt kvittering'
+    );
+  });
 });

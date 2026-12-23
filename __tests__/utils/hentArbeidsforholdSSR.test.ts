@@ -37,7 +37,7 @@ describe('hentArbeidsforholdSSR', () => {
 
   it('delegates to fetchDataSSR with token', async () => {
     const mockData = { ansettelsesforhold: [] };
-    vi.mocked(fetchDataSSR).mockResolvedValue(mockData as never);
+    vi.mocked(fetchDataSSR).mockResolvedValue(mockData);
 
     const result = await hentArbeidsforholdSSR('52ad58fb-a3cc-4c43-a20d-53fe74db31f9', 'test-token');
 
@@ -51,7 +51,7 @@ describe('hentArbeidsforholdSSR', () => {
 
   it('delegates to fetchDataSSR without token', async () => {
     const mockData = { ansettelsesforhold: [] };
-    vi.mocked(fetchDataSSR).mockResolvedValue(mockData as never);
+    vi.mocked(fetchDataSSR).mockResolvedValue(mockData);
 
     const result = await hentArbeidsforholdSSR('52ad58fb-a3cc-4c43-a20d-53fe74db31f9');
 
@@ -61,5 +61,15 @@ describe('hentArbeidsforholdSSR', () => {
       undefined
     );
     expect(result).toEqual(mockData);
+  });
+
+  it('rejects an employment relationship with an invalid work percentage', async () => {
+    vi.mocked(fetchDataSSR).mockResolvedValue({
+      ansettelsesforhold: [{ startdato: '2024-01-01', yrkesbeskrivelse: 'Test', stillingsprosent: 101 }]
+    });
+
+    await expect(hentArbeidsforholdSSR('52ad58fb-a3cc-4c43-a20d-53fe74db31f9')).rejects.toThrow(
+      'Ugyldig respons ved henting av arbeidsforhold'
+    );
   });
 });
