@@ -1,5 +1,9 @@
+import { logger } from '@navikt/next-logger';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fetchDataSSR from '../../utils/fetchDataSSR';
+import { safeTeamLogger } from '../../utils/safeTeamLogger';
+
+vi.mock('../../utils/safeTeamLogger', () => ({ safeTeamLogger: { warn: vi.fn() } }));
 
 vi.mock('@navikt/next-logger', () => ({
   logger: {
@@ -60,12 +64,16 @@ describe('fetchDataSSR', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       status: 200,
-      json: vi.fn().mockRejectedValue(new Error('Invalid JSON'))
+      json: vi.fn().mockRejectedValue(new SyntaxError('Unexpected token in response for Testperson'))
     } as unknown as Response);
 
     const id = '123e4567-e89b-12d3-a456-426614174000';
     await expect(fetchDataSSR('http://api-host/api/data', id, 'test-token')).rejects.toMatchObject({
       message: 'An error occurred while decoding the data.'
     });
+    expect(safeTeamLogger.warn).toHaveBeenCalledExactlyOnceWith(
+      `Feil ved dekoding av backendrespons for forespørselId: ${id} - {}`
+    );
+    expect(logger.error).not.toHaveBeenCalled();
   });
 });
