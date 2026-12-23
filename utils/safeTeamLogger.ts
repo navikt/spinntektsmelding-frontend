@@ -1,27 +1,23 @@
 import { logger } from '@navikt/next-logger';
 import { teamLogger } from '@navikt/next-logger/team-log';
 
-class SafeTeamLogger {
-  info(data: Record<string, unknown>, message: string): void {
+function medFallback(level: 'info' | 'warn'): typeof teamLogger.info {
+  return (...args: Parameters<typeof teamLogger.info>) => {
     try {
-      teamLogger.info(data, message);
+      teamLogger[level](...args);
     } catch {
-      this.logFallback(`${message} ${JSON.stringify(data)}`);
+      const [input, message] = args;
+      logFallback(typeof input === 'string' ? input : `${message ?? ''} ${JSON.stringify(input)}`.trimStart());
     }
-  }
-
-  warn(message: string): void {
-    try {
-      teamLogger.warn(message);
-    } catch {
-      this.logFallback(message);
-    }
-  }
-
-  private logFallback(message: string): void {
-    const sanitizedMessage = message.replace(/\b(?:\d{11}|\d{9}|\d{8})\b/g, '[redacted]');
-    logger.warn(sanitizedMessage);
-  }
+  };
 }
 
-export const safeTeamLogger = new SafeTeamLogger();
+function logFallback(message: string): void {
+  const sanitizedMessage = message.replace(/\b(?:\d{11}|\d{9}|\d{8})\b/g, '[redacted]');
+  logger.warn(sanitizedMessage);
+}
+
+export const safeTeamLogger: Pick<typeof teamLogger, 'info' | 'warn'> = {
+  info: medFallback('info'),
+  warn: medFallback('warn')
+};

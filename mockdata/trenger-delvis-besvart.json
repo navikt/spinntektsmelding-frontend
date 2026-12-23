@@ -1,20 +1,12 @@
 {
-  "navn": "ULTRAFIOLETT DAMESYKKEL",
-  "orgNavn": "ANSTENDIG PIGGSVIN BARNEHAGE",
-  "innsenderNavn": "Muskuløs Vals",
-  "identitetsnummer": "10486535275",
-  "orgnrUnderenhet": "810007842",
+  "sykmeldt": { "navn": "ULTRAFIOLETT DAMESYKKEL", "fnr": "10486535275" },
+  "avsender": { "orgNavn": "ANSTENDIG PIGGSVIN BARNEHAGE", "navn": "Muskuløs Vals", "orgnr": "810007842" },
   "sykmeldingsperioder": [
     { "fom": "2023-02-02", "tom": "2023-02-20" },
     { "fom": "2023-02-24", "tom": "2023-02-28" }
   ],
   "egenmeldingsperioder": [],
-  "bruttoinntekt": 46000.0,
-  "tidligereinntekter": [
-    { "maaned": "2022-11", "inntekt": 46000.0 },
-    { "maaned": "2022-10", "inntekt": 46000.0 },
-    { "maaned": "2022-12", "inntekt": 46000.0 }
-  ],
+  "inntekt": { "gjennomsnitt": 46000.0, "historikk": { "2022-10": 46000.0, "2022-11": 46000.0, "2022-12": 46000.0 } },
   "eksternInntektsdato": "2023-02-25",
   "bestemmendeFravaersdag": "2023-02-25",
   "forespurtData": {

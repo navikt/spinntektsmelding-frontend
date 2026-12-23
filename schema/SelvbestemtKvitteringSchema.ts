@@ -15,14 +15,14 @@ const SelvbestemtAvsenderSchema = AvsenderSchema.extend({
 });
 
 const SelvbestemtTypeSchema = z.object({
-  type: z.enum({ ...SelvbestemtTypeConst, Fisker: HistoriskFisker }),
-  id: z.uuid()
+  type: z.enum({ ...SelvbestemtTypeConst, Fisker: HistoriskFisker, Selvbestemt: 'Selvbestemt' }),
+  id: z.uuid(),
+  selvbestemtSituasjon: z.enum(SelvbestemtTypeConst).optional()
 });
 
 const SelvbestemtAgpSchema = z
   .object({
     perioder: z.array(ApiPeriodeSchema),
-    egenmeldinger: z.array(ApiPeriodeSchema),
     redusertLoennIAgp: z
       .object({
         beloep: z.number().min(0),
@@ -35,7 +35,6 @@ const SelvbestemtAgpSchema = z
 const SelvbestemtInntektSchema = z.object({
   beloep: z.number(),
   inntektsdato: z.iso.date(),
-  naturalytelser: ApiNaturalytelserSchema,
   endringAarsaker: z.array(ApiEndringAarsakSchema)
 });
 
@@ -59,12 +58,12 @@ export const SelvbestemtInntektsmeldingSchema = z.object({
   refusjon: SelvbestemtRefusjonSchema,
   naturalytelser: ApiNaturalytelserSchema,
   aarsakInnsending: AarsakInnsendingSchema,
-  mottatt: z.iso.datetime({ offset: true })
+  mottatt: z.iso.datetime({ offset: true }),
+  vedtaksperiodeId: z.uuid().optional()
 });
 
 export const SelvbestemtKvitteringSchema = z.object({
   selvbestemtInntektsmelding: SelvbestemtInntektsmeldingSchema
 });
 
-export type SelvbestemtKvittering = z.infer<typeof SelvbestemtKvitteringSchema>;
 export type SelvbestemtKontrakttype = z.infer<typeof SelvbestemtTypeSchema>['type'];

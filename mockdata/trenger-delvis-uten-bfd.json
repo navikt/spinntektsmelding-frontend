@@ -5,10 +5,12 @@
   },
   "avsender": {
     "orgNavn": "ANSTENDIG PIGGSVIN BARNEHAGE",
-    "innsenderNavn": "",
-    "orgnrUnderenhet": "810007842"
+    "navn": "",
+    "orgnr": "810007842"
   },
   "eksternInntektsdato": "2023-09-18",
+  "bestemmendeFravaersdag": "2023-09-18",
+  "erBesvart": false,
   "sykmeldingsperioder": [
     {
       "fom": "2024-01-07",

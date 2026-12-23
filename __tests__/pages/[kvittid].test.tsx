@@ -11,9 +11,11 @@ import forespoerselType from '../../config/forespoerselType';
 import { Opplysningstype } from '../../schema/ForespurtDataSchema';
 import FullInnsendingSchema from '../../schema/FullInnsendingSchema';
 import { KvitteringNavNoSchema } from '../../schema/MottattKvitteringSchema';
-import kvitteringsdataBackend from '../../mockdata/kvittering-selvbestemt-format.json';
+import kvitteringsresponsBackend from '../../mockdata/kvittering-selvbestemt-format.json';
 import { serverSideContext } from '../utils/serverSideContext';
 import type { MottattKvittering } from '../../state/useKvitteringInit';
+
+const kvitteringsdataBackend = kvitteringsresponsBackend.success;
 
 // Mock external dependencies
 vi.mock('@navikt/oasis', () => ({

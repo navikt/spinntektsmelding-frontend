@@ -1,6 +1,7 @@
 import { logger } from '@navikt/next-logger';
 import NetworkError from './NetworkError';
 import isValidUUID from './isValidUUID';
+import { safeTeamLogger } from './safeTeamLogger';
 
 const fetchDataSSR = (url: string, forespoerselId: string, token?: string) => {
   if (isValidUUID(forespoerselId) === false) {
@@ -37,8 +38,10 @@ const fetchDataSSR = (url: string, forespoerselId: string, token?: string) => {
         })
         .catch((error) => {
           const jsonError = new NetworkError('An error occurred while decoding the data.');
-          // Attach extra info to the error object.
-          logger.error(`Feil ved dekoding av data for forespørselId: ${forespoerselId} fra url: ${url}`, error);
+          safeTeamLogger.warn(
+            'Feil ved dekoding av backendrespons for forespørselId: ' + forespoerselId + ' - %s',
+            error instanceof Error ? error.message : String(error)
+          );
           jsonError.status = error.status;
           throw jsonError;
         });
