@@ -347,7 +347,8 @@ export async function getServerSideProps(context: GetServerSidePropsContext<{ kv
         harResponsobjekt,
         harSelvbestemtInntektsmelding: harResponsobjekt && Object.hasOwn(respons, 'selvbestemtInntektsmelding'),
         harSuccess: harResponsobjekt && Object.hasOwn(respons, 'success'),
-        harData: harResponsobjekt && Object.hasOwn(respons, 'data')
+        harData: harResponsobjekt && Object.hasOwn(respons, 'data'),
+        kvittering: respons
       },
       'Format på selvbestemt kvitteringsrespons'
     );
