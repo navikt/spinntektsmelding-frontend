@@ -36,7 +36,7 @@
     "@navikt/oasis": "^4.2.3",
     "date-fns": "4.4.0",
     "html-react-parser": "^6.1.13",
-    "immer": "11.2.14",
+    "immer": "11.2.24",
     "jsdom": "31.3.0",
     "nanoid": "6.0.2",
     "next": "^16.5.3",
