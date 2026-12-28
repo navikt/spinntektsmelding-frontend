@@ -18,30 +18,6 @@ const fetchDataSSR = async (url: string, forespoerselId: string, token?: string)
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`
       }
-<<<<<<< HEAD
-
-      return res
-        .json()
-        .then((data) => {
-          return data;
-        })
-        .catch((error) => {
-          const jsonError = new NetworkError('An error occurred while decoding the data.');
-          safeTeamLogger.warn(
-            'Feil ved dekoding av backendrespons for forespørselId: ' + forespoerselId + ' - %s',
-            error instanceof Error ? error.message : String(error)
-          );
-          jsonError.status = error.status;
-          throw jsonError;
-        });
-    })
-    .catch((error) => {
-      const networkError = new NetworkError(error.message ?? 'An error occurred while fetching the data...');
-      networkError.status = error.status;
-      networkError.info = error;
-      throw networkError;
-=======
->>>>>>> a343e85c (Logging)
     });
 
     if (!res.ok) {
