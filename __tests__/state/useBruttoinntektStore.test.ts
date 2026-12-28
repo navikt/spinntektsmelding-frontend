@@ -218,6 +218,46 @@ describe('useBoundStore', () => {
     );
   });
 
+  it('should rekalkulerBruttoinntekt when one month has negative reported inntekt', () => {
+    const { result } = renderHook(() => useBoundStore((state) => state));
+
+    const tidligereInntekt: HistoriskInntekt = {
+      '2002-02': 33000,
+      '2002-03': 44000,
+      '2002-04': 55000,
+      '2002-05': 55000,
+      '2002-06': 55000,
+      '2002-07': 55000,
+      '2002-08': 50000,
+      '2002-09': 60000,
+      '2002-10': -100,
+      '2002-11': 50000
+    };
+
+    act(() => {
+      result.current.initBruttoinntekt(inputInntekt, tidligereInntekt, new Date(2002, 10, 11));
+    });
+
+    act(() => {
+      result.current.setPaakrevdeOpplysninger(['arbeidsgiverperiode', 'inntekt', 'refusjon']);
+    });
+
+    act(() => {
+      result.current.rekalkulerBruttoinntekt(new Date(2002, 11, 11));
+    });
+
+    expect(result.current.bruttoinntekt?.endringAarsaker).toBeUndefined();
+    expect(result.current.bruttoinntekt?.manueltKorrigert).toBeFalsy();
+    expect(result.current.bruttoinntekt?.bruttoInntekt).toBe(55000);
+    expect(result.current.tidligereInntekt).toEqual(
+      new Map([
+        ['2002-11', 50000],
+        ['2002-10', -100],
+        ['2002-09', 60000]
+      ])
+    );
+  });
+
   it('should setTidligereInntekter', () => {
     const opprinneligeInntekter = new Map([
       ['2002-09', 45000],
