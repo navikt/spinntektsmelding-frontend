@@ -61,10 +61,11 @@ describe('fetchDataSSR', () => {
   });
 
   it('throws decode error when json parsing fails', async () => {
+    const parseError = new SyntaxError('Unexpected token in response for Testperson');
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       status: 200,
-      json: vi.fn().mockRejectedValue(new SyntaxError('Unexpected token in response for Testperson'))
+      json: vi.fn().mockRejectedValue(parseError)
     } as unknown as Response);
 
     const id = '123e4567-e89b-12d3-a456-426614174000';
@@ -72,6 +73,7 @@ describe('fetchDataSSR', () => {
       message: 'An error occurred while decoding the data.'
     });
     expect(safeTeamLogger.warn).toHaveBeenCalledExactlyOnceWith(
+      { jsonError: parseError },
       `Feil ved dekoding av backendrespons for forespørselId: ${id} - {}`
     );
     expect(logger.error).not.toHaveBeenCalled();
