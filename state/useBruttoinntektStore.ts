@@ -17,6 +17,7 @@ import { z } from 'zod';
 import parseIsoDate from '../utils/parseIsoDate';
 import forespoerselType from '../config/forespoerselType';
 import { HistoriskInntekt } from '../schema/HistoriskInntektSchema';
+import { safeTeamLogger } from '../utils/safeTeamLogger';
 
 const sorterInntekter = (a: [string, number | null], b: [string, number | null]) => {
   if (a[0] < b[0]) {
@@ -106,7 +107,8 @@ const useBruttoinntektStore: StateCreator<CompleteState, [], [], BruttoinntektSt
   ) => {
     const aktuelleInntekter = finnAktuelleInntekter(tidligereInntekt, bestemmendeFravaersdag);
     let arrInntekter = Array.from(aktuelleInntekter);
-    arrInntekter = arrInntekter.filter(([_, belop]) => belop !== null && belop >= 0);
+    const arrInntekterKopi = [...arrInntekter];
+    arrInntekter = arrInntekter.filter(([_, beloep]) => beloep !== null && beloep !== undefined && beloep >= 0);
     const sumInntekter = arrInntekter.reduce((prev, cur) => {
       if (cur[1] == null) {
         return prev;
@@ -118,7 +120,7 @@ const useBruttoinntektStore: StateCreator<CompleteState, [], [], BruttoinntektSt
     const snittInntekter =
       typeof bruttoInntekt === 'number'
         ? roundTwoDecimals(bruttoInntekt)
-        : roundTwoDecimals(sumInntekter / arrInntekter.length);
+        : roundTwoDecimals(arrInntekter.length > 0 ? sumInntekter / arrInntekter.length : 0);
 
     set(
       produce((state) => {
@@ -146,8 +148,8 @@ const useBruttoinntektStore: StateCreator<CompleteState, [], [], BruttoinntektSt
         state.sisteLonnshentedato = startOfMonth(bestemmendeFravaersdag);
         state.opprinneligeInntekt = tidligereInntekt;
 
-        if (arrInntekter) {
-          state.tidligereInntekt = new Map(arrInntekter);
+        if (arrInntekterKopi) {
+          state.tidligereInntekt = new Map(arrInntekterKopi);
         }
 
         return state;
@@ -189,7 +191,7 @@ const useBruttoinntektStore: StateCreator<CompleteState, [], [], BruttoinntektSt
         tidligereInntekt = oppdaterteInntekter.historikk;
         snittInntekter = oppdaterteInntekter.gjennomsnitt;
       } catch (error: unknown) {
-        console.error('Error fetching inntektsdata:', error);
+        safeTeamLogger.warn({ fetchError: error }, 'Error fetching inntektsdata');
         const aktuelleInntekter = finnAktuelleInntekter(tidligereInntekt as HistoriskInntekt, bestemmendeFravaersdag);
         let arrInntekter = Array.from(aktuelleInntekter);
         arrInntekter = arrInntekter.filter(([_, value]) => value !== null && value !== undefined && value >= 0);
@@ -211,7 +213,7 @@ const useBruttoinntektStore: StateCreator<CompleteState, [], [], BruttoinntektSt
         return prev;
       }, 0);
 
-      snittInntekter = sumInntekter / arrInntekter.length;
+      snittInntekter = arrInntekter.length > 0 ? sumInntekter / arrInntekter.length : 0;
     }
 
     set(
