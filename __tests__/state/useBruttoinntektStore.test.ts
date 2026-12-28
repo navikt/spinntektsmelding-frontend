@@ -218,7 +218,6 @@ describe('useBoundStore', () => {
     );
   });
 
-<<<<<<< HEAD
   it('should rekalkulerBruttoinntekt when one month has negative reported inntekt', () => {
     const { result } = renderHook(() => useBoundStore((state) => state));
 
@@ -259,8 +258,6 @@ describe('useBoundStore', () => {
     );
   });
 
-=======
->>>>>>> 95f8d8e5 (Beregning av inntekt matcher beskrivelsen)
   it('should setTidligereInntekter', () => {
     const opprinneligeInntekter = new Map([
       ['2002-09', 45000],
