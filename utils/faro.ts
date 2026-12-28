@@ -17,7 +17,7 @@ export function initInstrumentation(): void {
 export function getFaro(): Faro | null {
   if (faro != null) return faro;
 
-  if (process.env.NEXT_PUBLIC_DISABLE_DECORATOR) {
+  if (process.env.NEXT_PUBLIC_DISABLE_DECORATOR === 'true') {
     return null;
   }
 
