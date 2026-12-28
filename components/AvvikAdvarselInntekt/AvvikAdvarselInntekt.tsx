@@ -31,12 +31,11 @@ const AvvikAdvarselInntekt: React.FunctionComponent<AvvikAdvarselInntektProps> =
       {harTidligereInntekt && manglendeEller0FraAmeldingen && (
         <LocalAlert status='warning' as='div' className={lokalStyling.feriealert}>
           <LocalAlert.Header>
-            <LocalAlert.Title as='h3'>Måneder uten rapportert inntekt</LocalAlert.Title>
+            <LocalAlert.Title as='h3'>Måneder uten rapportert inntekt eller med 0 kr</LocalAlert.Title>
           </LocalAlert.Header>
           <LocalAlert.Content>
-            Lønnsopplysningene inneholder måneder uten rapportert inntekt. Vi estimerer beregnet månedslønn til et snitt
-            av innrapportert inntekt for de tre siste månedene. Hvis du ser at det skal være en annen beregnet
-            månedslønn må du endre dette manuelt.
+            Måneder uten rapportert inntekt holdes utenfor beregningen, mens måneder der det er rapportert 0,00 kr tas
+            med. Sjekk at forslaget stemmer, og endre beløpet manuelt hvis det er feil.
           </LocalAlert.Content>
         </LocalAlert>
       )}
