@@ -49,8 +49,12 @@ describe('TidligereInntekt', () => {
     ]);
     render(<TidligereInntekt tidligereinntekt={inntekter} henterData={false} />);
 
-    expect(within(screen.getByRole('row', { name: /Januar/ })).getByRole('cell', { name: '-' })).toBeVisible();
-    expect(within(screen.getByRole('row', { name: /Februar/ })).getByRole('cell', { name: '-' })).toBeVisible();
+    expect(
+      within(screen.getByRole('row', { name: /Januar/ })).getByRole('cell', { name: 'Ikke rapportert' })
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('row', { name: /Februar/ })).getByRole('cell', { name: 'Ikke rapportert' })
+    ).toBeVisible();
     expect(within(screen.getByRole('row', { name: /Mars/ })).getByRole('cell', { name: '0,00 kr' })).toBeVisible();
   });
 

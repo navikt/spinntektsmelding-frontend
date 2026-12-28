@@ -22,7 +22,7 @@ describe('AvvikAdvarselInntekt', () => {
       ['2023-03', null]
     ]);
     render(<AvvikAdvarselInntekt tidligereInntekter={tidligereInntekter} />);
-    expect(screen.getByText(/Lønnsopplysningene inneholder måneder uten rapportert inntekt/)).toBeInTheDocument();
+    expect(screen.getByText(/Måneder uten rapportert inntekt holdes utenfor beregningen/)).toBeInTheDocument();
   });
 
   it('renders warning alert when there are feriemaaneder', () => {

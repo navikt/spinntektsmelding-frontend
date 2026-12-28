@@ -105,7 +105,8 @@ const useBruttoinntektStore: StateCreator<CompleteState, [], [], BruttoinntektSt
     bestemmendeFravaersdag: Date
   ) => {
     const aktuelleInntekter = finnAktuelleInntekter(tidligereInntekt, bestemmendeFravaersdag);
-    const arrInntekter = Array.from(aktuelleInntekter);
+    let arrInntekter = Array.from(aktuelleInntekter);
+    arrInntekter = arrInntekter.filter(([_, belop]) => belop !== null && belop >= 0);
     const sumInntekter = arrInntekter.reduce((prev, cur) => {
       if (cur[1] == null) {
         return prev;
@@ -190,7 +191,8 @@ const useBruttoinntektStore: StateCreator<CompleteState, [], [], BruttoinntektSt
       } catch (error: unknown) {
         console.error('Error fetching inntektsdata:', error);
         const aktuelleInntekter = finnAktuelleInntekter(tidligereInntekt as HistoriskInntekt, bestemmendeFravaersdag);
-        const arrInntekter = Array.from(aktuelleInntekter);
+        let arrInntekter = Array.from(aktuelleInntekter);
+        arrInntekter = arrInntekter.filter(([_, value]) => value !== null && value !== undefined && value >= 0);
         const sumInntekter = arrInntekter.reduce((prev, cur) => {
           prev += (cur[1] as number) ?? 0;
           return prev;
@@ -202,7 +204,8 @@ const useBruttoinntektStore: StateCreator<CompleteState, [], [], BruttoinntektSt
       }
     } else {
       const aktuelleInntekter = finnAktuelleInntekter(tidligereInntekt as HistoriskInntekt, bestemmendeFravaersdag);
-      const arrInntekter = Array.from(aktuelleInntekter);
+      let arrInntekter = Array.from(aktuelleInntekter);
+      arrInntekter = arrInntekter.filter(([_, value]) => value !== null && value !== undefined && value >= 0);
       const sumInntekter = arrInntekter.reduce((prev, cur) => {
         prev += (cur[1] as number) ?? 0;
         return prev;

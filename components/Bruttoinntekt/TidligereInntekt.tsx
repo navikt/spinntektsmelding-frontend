@@ -72,7 +72,7 @@ export default function TidligereInntekt({ tidligereinntekt, henterData }: Reado
               <tr key={inntekt[0]}>
                 <td className={lokalStyling.maanedsnavn}>{formatMaanedsnavn(inntekt[0])}:</td>
                 <td className={lokalStyling.maanedsinntekt}>
-                  {ugyldigEllerNegativtTall(inntekt[1]) && '-'}
+                  {ugyldigEllerNegativtTall(inntekt[1]) && 'Ikke rapportert'}
                   {!ugyldigEllerNegativtTall(inntekt[1]) && <>{formatCurrency(inntekt[1])} kr</>}
                 </td>
               </tr>
