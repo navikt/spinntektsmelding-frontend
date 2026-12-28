@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const AnsettelsesforholdSchema = z.object({
+export const AnsettelsesforholdSchema = z.object({
   ansettelsesforhold: z.array(
     z.object({
       startdato: z.iso.date(),

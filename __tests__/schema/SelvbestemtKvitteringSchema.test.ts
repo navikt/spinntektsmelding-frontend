@@ -34,13 +34,11 @@ describe('SelvbestemtKvitteringSchema', () => {
     ],
     agp: {
       perioder: [{ fom: '2024-01-01', tom: '2024-01-16' }],
-      egenmeldinger: [],
       redusertLoennIAgp: null
     },
     inntekt: {
       beloep: 50000,
       inntektsdato: '2024-01-01',
-      naturalytelser: [],
       endringAarsaker: []
     },
     refusjon: {
@@ -78,6 +76,36 @@ describe('SelvbestemtKvitteringSchema', () => {
       const result = SelvbestemtInntektsmeldingSchema.safeParse(validSelvbestemtInntektsmelding);
       expect(result.error).toBeUndefined();
       expect(result.success).toBe(true);
+    });
+
+    it('accepts a legacy Selvbestemt receipt and preserves the vedtaksperiodeId', () => {
+      const vedtaksperiodeId = '123e4567-e89b-12d3-a456-426614174002';
+      const result = SelvbestemtInntektsmeldingSchema.parse({
+        ...validSelvbestemtInntektsmelding,
+        type: { ...validSelvbestemtInntektsmelding.type, type: 'Selvbestemt' },
+        vedtaksperiodeId
+      });
+
+      expect(result.type.type).toBe('Selvbestemt');
+      expect(result.vedtaksperiodeId).toBe(vedtaksperiodeId);
+    });
+
+    it('rejects an invalid vedtaksperiodeId when present', () => {
+      const result = SelvbestemtInntektsmeldingSchema.safeParse({
+        ...validSelvbestemtInntektsmelding,
+        vedtaksperiodeId: 'invalid-uuid'
+      });
+
+      expect(result.error?.issues[0]?.path).toEqual(['vedtaksperiodeId']);
+    });
+
+    it('ignores legacy naturalytelser nested under inntekt', () => {
+      const result = SelvbestemtInntektsmeldingSchema.parse({
+        ...validSelvbestemtInntektsmelding,
+        inntekt: { ...validSelvbestemtInntektsmelding.inntekt, naturalytelser: [] }
+      });
+
+      expect(result.inntekt).not.toHaveProperty('naturalytelser');
     });
 
     it('should ignore legacy refusjon sluttdato and preserve explicit zero-amount changes', () => {
@@ -118,6 +146,16 @@ describe('SelvbestemtKvitteringSchema', () => {
       expect(result.success).toBe(true);
     });
 
+    it('ignores legacy egenmeldinger nested under agp', () => {
+      const { agp } = validSelvbestemtInntektsmelding;
+      const result = SelvbestemtInntektsmeldingSchema.parse({
+        ...validSelvbestemtInntektsmelding,
+        agp: { ...agp, egenmeldinger: [{ fom: '2023-12-30', tom: '2023-12-31' }] }
+      });
+
+      expect(result.agp).toEqual(agp);
+    });
+
     it('should accept null for refusjon', () => {
       const valid = { ...validSelvbestemtInntektsmelding, refusjon: null };
       const result = SelvbestemtInntektsmeldingSchema.safeParse(valid);
@@ -135,7 +173,7 @@ describe('SelvbestemtKvitteringSchema', () => {
         ...validSelvbestemtInntektsmelding,
         inntekt: {
           beloep: 50000
-          // missing inntektsdato, naturalytelser, endringAarsaker
+          // missing inntektsdato, endringAarsaker
         }
       };
       const result = SelvbestemtInntektsmeldingSchema.safeParse(invalidInntekt);
@@ -147,7 +185,6 @@ describe('SelvbestemtKvitteringSchema', () => {
         ...validSelvbestemtInntektsmelding,
         agp: {
           perioder: [{ fom: '2024-01-01', tom: '2024-01-16' }],
-          egenmeldinger: [],
           redusertLoennIAgp: {
             beloep: 10000,
             begrunnelse: 'ArbeidOpphoert'
@@ -163,7 +200,6 @@ describe('SelvbestemtKvitteringSchema', () => {
         ...validSelvbestemtInntektsmelding,
         agp: {
           perioder: [{ fom: '2024-01-01', tom: '2024-01-16' }],
-          egenmeldinger: [],
           redusertLoennIAgp: {
             beloep: 10000,
             begrunnelse: 'UkjentBegrunnelse'
@@ -179,7 +215,6 @@ describe('SelvbestemtKvitteringSchema', () => {
         ...validSelvbestemtInntektsmelding,
         agp: {
           perioder: [{ fom: '2024-01-01', tom: '2024-01-16' }],
-          egenmeldinger: [],
           redusertLoennIAgp: {
             beloep: -100,
             begrunnelse: 'ArbeidOpphoert'
@@ -195,7 +230,6 @@ describe('SelvbestemtKvitteringSchema', () => {
         ...validSelvbestemtInntektsmelding,
         agp: {
           perioder: [{ fom: '2024-01-01', tom: '2024-01-16' }],
-          egenmeldinger: [],
           redusertLoennIAgp: {
             beloep: 10000,
             begrunnelse: ''
@@ -214,6 +248,28 @@ describe('SelvbestemtKvitteringSchema', () => {
       };
       const result = SelvbestemtKvitteringSchema.safeParse(validKvittering);
       expect(result.success).toBe(true);
+    });
+
+    it('accepts a receipt without nested naturalytelser and egenmeldinger and preserves selvbestemtSituasjon', () => {
+      const { agp, inntekt, type } = validSelvbestemtInntektsmelding;
+      const kvittering = {
+        ...validSelvbestemtInntektsmelding,
+        type: {
+          ...type,
+          type: SelvbestemtTypeConst.UtenArbeidsforhold,
+          selvbestemtSituasjon: SelvbestemtTypeConst.UtmeldtAaRegisteret
+        },
+        agp: { perioder: agp.perioder, redusertLoennIAgp: null },
+        inntekt: {
+          beloep: inntekt.beloep,
+          inntektsdato: inntekt.inntektsdato,
+          endringAarsaker: [{ aarsak: 'Feilregistrert' }]
+        }
+      };
+
+      expect(SelvbestemtKvitteringSchema.parse({ selvbestemtInntektsmelding: kvittering })).toEqual({
+        selvbestemtInntektsmelding: kvittering
+      });
     });
 
     it('should reject kvittering without selvbestemtInntektsmelding', () => {

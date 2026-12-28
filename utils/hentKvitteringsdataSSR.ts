@@ -1,6 +1,7 @@
-import { MottattKvittering } from '../state/useKvitteringInit';
+import type { MottattKvittering } from '../state/useKvitteringInit';
 import { MottattKvitteringSchema } from '../schema/MottattKvitteringSchema';
 import fetchKvitteringsdataSSR from './fetchKvitteringsdataSSR';
+import validerBackendrespons from './validerBackendrespons';
 
 export default async function hentKvitteringsdataSSR(
   pathSlug?: string | Array<string>,
@@ -16,7 +17,9 @@ export default async function hentKvitteringsdataSSR(
       pathSlug,
       token
     );
-    return { data: MottattKvitteringSchema.parse(response.data) };
+    return {
+      data: validerBackendrespons(MottattKvitteringSchema, response.data, 'Ugyldig respons ved henting av kvittering')
+    };
   }
   return { data: null };
 }

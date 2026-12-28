@@ -6,8 +6,10 @@ import {
 import { expect } from 'vitest';
 
 import kvittering from '../../mockdata/kvittering-eksternt-system.json';
-import agiKvittering from '../../mockdata/kvittering-selvbestemt-format.json';
+import agiKvitteringsrespons from '../../mockdata/kvittering-selvbestemt-format.json';
 import delvisKvittering from '../../mockdata/kvittering-delvis.json';
+
+const agiKvittering = agiKvitteringsrespons.success;
 
 describe('MottattKvitteringSchema', () => {
   it.each([

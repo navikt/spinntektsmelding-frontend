@@ -15,7 +15,9 @@ import useBoundStore from '../../../state/useBoundStore';
 import { isValid } from 'date-fns';
 
 import isValidUUID from '../../../utils/isValidUUID';
-import hentKvitteringsdataAgiSSR, { SelvbestemtKvitteringResponse } from '../../../utils/hentKvitteringsdataAgiSSR';
+import hentKvitteringsdataAgiSSR, {
+  type SelvbestemtKvitteringResponse
+} from '../../../utils/hentKvitteringsdataAgiSSR';
 import PersonVisning from '../../../components/PersonVisning/PersonVisning';
 import { MottattPeriode } from '../../../schema/ForespurtDataSchema';
 import useKvitteringInit from '../../../state/useKvitteringInit';
@@ -87,7 +89,6 @@ const Kvittering: NextPage<InferGetServerSidePropsType<typeof getServerSideProps
   const kvitteringInit = useKvitteringInit();
   const lagretMottatt = useBoundStore((state) => state.mottatt);
   const lagredeSykmeldingsperioder = useBoundStore((state) => state.sykmeldingsperioder);
-  const lagredeEgenmeldingsperioder = useBoundStore((state) => state.egenmeldingsperioder);
 
   const kvitteringDokument = kvittering;
 
@@ -131,11 +132,7 @@ const Kvittering: NextPage<InferGetServerSidePropsType<typeof getServerSideProps
   });
 
   const vedtaksperiodeId =
-    kvitteringDokument &&
-    'vedtaksperiodeId' in kvitteringDokument &&
-    typeof kvitteringDokument.vedtaksperiodeId === 'string'
-      ? kvitteringDokument.vedtaksperiodeId
-      : undefined;
+    typeof kvitteringDokument?.vedtaksperiodeId === 'string' ? kvitteringDokument.vedtaksperiodeId : undefined;
 
   const onSetVedtaksperiodeId = useEffectEvent((vedtaksperiodeId: string) => {
     setVedtaksperiodeId(vedtaksperiodeId);
@@ -159,13 +156,7 @@ const Kvittering: NextPage<InferGetServerSidePropsType<typeof getServerSideProps
       throw new Error('Kan ikke endre inntektsmeldingen uten kvitteringsdata');
     }
     // Må lagre data som kan endres i hovedskjema - Start
-    const kvittering = prepareForInitiering(
-      input,
-      personData,
-      mottatt,
-      lagredeSykmeldingsperioder,
-      lagredeEgenmeldingsperioder
-    );
+    const kvittering = prepareForInitiering(input, personData, mottatt, lagredeSykmeldingsperioder);
     kvitteringInit({ kvitteringNavNo: kvittering });
     // Må lagre data som kan endres i hovedskjema - Slutt
     if (ingenArbeidsgiverperioder) {
@@ -263,8 +254,7 @@ function prepareForInitiering(
   kvitteringData: KvitteringInitData,
   personData: PersonData,
   mottatt: Date | undefined,
-  lagredeSykmeldingsperioder: Periode[] | undefined,
-  lagredeEgenmeldingsperioder: Periode[] | undefined
+  lagredeSykmeldingsperioder: Periode[] | undefined
 ): KvitteringNavNoInit {
   if (!mottatt || !isValid(mottatt)) {
     throw new Error('Kan ikke initialisere kvitteringen uten gyldig mottaksdato');
@@ -291,25 +281,18 @@ function prepareForInitiering(
     skjema: {
       agp: kvitteringData.agp
         ? {
-            ...kvitteringData.agp,
-            egenmeldinger:
-              'egenmeldinger' in kvitteringData.agp
-                ? kvitteringData.agp.egenmeldinger
-                : tilApiPerioder(lagredeEgenmeldingsperioder),
+            perioder: kvitteringData.agp.perioder,
             redusertLoennIAgp: kvitteringData.agp.redusertLoennIAgp ?? null
           }
         : null,
       inntekt: {
-        ...kvitteringData.inntekt,
+        beloep: kvitteringData.inntekt.beloep,
+        inntektsdato: kvitteringData.inntekt.inntektsdato,
         endringAarsaker:
           kvitteringData.inntekt.endringAarsaker ??
           ('endringAarsak' in kvitteringData.inntekt && kvitteringData.inntekt.endringAarsak
             ? [kvitteringData.inntekt.endringAarsak]
-            : []),
-        naturalytelser:
-          'naturalytelser' in kvitteringData.inntekt
-            ? kvitteringData.inntekt.naturalytelser
-            : (kvitteringData.naturalytelser ?? [])
+            : [])
       },
       refusjon: kvitteringData.refusjon
         ? {

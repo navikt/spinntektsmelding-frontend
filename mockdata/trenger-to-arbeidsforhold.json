@@ -24,6 +24,7 @@
   },
   "bestemmendeFravaersdag": "2023-09-04",
   "eksternInntektsdato": "2023-08-23",
+  "erBesvart": false,
   "forespurtData": {
     "arbeidsgiverperiode": { "paakrevd": true },
     "inntekt": {

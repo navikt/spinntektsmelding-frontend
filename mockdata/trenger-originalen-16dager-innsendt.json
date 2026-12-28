@@ -9,6 +9,7 @@
     "navn": "Test Testesen"
   },
   "bestemmendeFravaersdag": "2023-03-15",
+  "eksternInntektsdato": null,
   "inntekt": {
     "gjennomsnitt": 77000,
     "historikk": {

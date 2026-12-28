@@ -11,7 +11,7 @@ import legacyKvitteringsdata from '../../../mockdata/selvbestemt-kvittering.json
 import legacyKvitteringsdataUtenAgp from '../../../mockdata/selvbestemt-kvittering-uten-agp.json';
 import kvitteringsdataEksterntSystem from '../../../mockdata/kvittering-eksternt-system.json';
 import legacyKvitteringsdataBehandlingsdager from '../../../mockdata/kvittering-behandlingsdager.json';
-import kvitteringsdataBackend from '../../../mockdata/kvittering-selvbestemt-format.json';
+import kvitteringsresponsBackend from '../../../mockdata/kvittering-selvbestemt-format.json';
 import { SelvbestemtInntektsmeldingSchema } from '../../../schema/SelvbestemtKvitteringSchema';
 import AapenInnsendingSchema from '../../../schema/AapenInnsendingSchema';
 import FullInnsendingSchema from '../../../schema/FullInnsendingSchema';
@@ -21,6 +21,7 @@ import { serverSideContext } from '../../utils/serverSideContext';
 import type { ComponentProps } from 'react';
 
 type BackendKvittering = NonNullable<ComponentProps<typeof Kvittering>['kvittering']>;
+const kvitteringsdataBackend = kvitteringsresponsBackend.success;
 const kvitteringsdata = legacyKvitteringsdata as unknown as { selvbestemtInntektsmelding: BackendKvittering };
 const kvitteringsdataUtenAgp = legacyKvitteringsdataUtenAgp as unknown as {
   selvbestemtInntektsmelding: BackendKvittering;
@@ -33,26 +34,6 @@ const kvitteringsdataBehandlingsdager = legacyKvitteringsdataBehandlingsdager as
 vi.mock('@navikt/oasis', () => ({
   getToken: vi.fn(() => 'mock-token'),
   validateToken: vi.fn(() => Promise.resolve({ ok: true }))
-}));
-
-vi.mock('../../../utils/hentKvitteringsdataAgiSSR', () => ({
-  default: vi.fn(() =>
-    Promise.resolve({
-      data: {
-        success: {
-          selvbestemtInntektsmelding: {
-            sykmeldt: { navn: 'Test Person', fnr: '12345678910' },
-            avsender: { orgnr: '123456789', orgNavn: 'Test Org', navn: 'Avsender', tlf: '12345678' },
-            sykmeldingsperioder: [{ fom: '2023-01-01', tom: '2023-01-15' }],
-            agp: { perioder: [], egenmeldinger: [] },
-            inntekt: { beloep: 50000, inntektsdato: '2023-01-01' },
-            refusjon: { beloepPerMaaned: 50000 },
-            mottatt: '2023-01-20T10:00:00Z'
-          }
-        }
-      }
-    })
-  )
 }));
 
 vi.mock('../../../utils/redirectTilLogin', () => ({
@@ -89,10 +70,13 @@ describe('Kvittering', () => {
   it('updates vedtaksperiodeId only when the backend ID changes', () => {
     const setVedtaksperiodeId = vi.fn();
     useBoundStore.setState({ setVedtaksperiodeId });
-    const kvittering = {
-      ...kvitteringsdata.selvbestemtInntektsmelding,
-      vedtaksperiodeId: '123e4567-e89b-12d3-a456-426614174000'
-    };
+    const source = kvitteringsdataBackend.selvbestemtInntektsmelding;
+    const vedtaksperiodeId = '123e4567-e89b-12d3-a456-426614174000';
+    const kvittering = SelvbestemtInntektsmeldingSchema.parse({
+      ...source,
+      type: { ...source.type, type: 'Selvbestemt' },
+      vedtaksperiodeId
+    });
     const props = {
       kvittid: '8d50ef20-37b5-4829-ad83-56219e70b375',
       kvittering,
@@ -101,7 +85,7 @@ describe('Kvittering', () => {
     };
     const { rerender } = render(<Kvittering {...props} />);
 
-    expect(setVedtaksperiodeId).toHaveBeenCalledExactlyOnceWith(kvittering.vedtaksperiodeId);
+    expect(setVedtaksperiodeId).toHaveBeenCalledExactlyOnceWith(vedtaksperiodeId);
 
     rerender(<Kvittering {...props} kvittering={{ ...kvittering }} />);
     expect(setVedtaksperiodeId).toHaveBeenCalledTimes(1);
@@ -265,10 +249,8 @@ describe('Kvittering', () => {
     expect(state.sykmeldingsperioder?.map(({ fom, tom }) => ({ fom, tom }))).toEqual(
       sykmeldingsperioder.map(({ fom, tom }) => ({ fom, tom }))
     );
-    expect(state.kvitteringData?.agp).toMatchObject({
-      egenmeldinger,
-      redusertLoennIAgp: source.agp?.redusertLoennIAgp ?? null
-    });
+    expect(state.kvitteringData?.agp).toEqual(source.agp);
+    expect(state.egenmeldingsperioder).toEqual(egenmeldingsperioder);
     expect(state.kvitteringData?.inntekt?.beloep).toBe(source.inntekt.beloep);
     expect(state.kvitteringData?.inntekt?.endringAarsaker).toEqual(source.inntekt.endringAarsaker);
     expect(state.kvitteringData?.refusjon?.endringer).toEqual([]);
@@ -319,15 +301,10 @@ describe('Kvittering', () => {
   it('initializes backend data only when editing and preserves its periods and income', async () => {
     const user = userEvent.setup();
     const source = SelvbestemtInntektsmeldingSchema.parse(kvitteringsdataBackend.selvbestemtInntektsmelding);
-    const egenmeldinger = [{ fom: '2025-10-30', tom: '2025-10-31' }];
-    const kvittering = {
-      ...source,
-      agp: source.agp ? { ...source.agp, egenmeldinger } : null
-    };
     const gamlePerioder = [{ id: 'gammel', fom: parseIsoDate('2020-01-01'), tom: parseIsoDate('2020-01-02') }];
     useBoundStore.setState({ sykmeldingsperioder: gamlePerioder, egenmeldingsperioder: gamlePerioder });
 
-    render(<Kvittering kvittid={source.id} kvittering={kvittering} dataFraBackend={true} kvitteringStatus={200} />);
+    render(<Kvittering kvittid={source.id} kvittering={source} dataFraBackend={true} kvitteringStatus={200} />);
 
     expect(useBoundStore.getState().sykmeldingsperioder).toEqual(gamlePerioder);
     await user.click(screen.getAllByRole('button', { name: /Endre/i })[0]);
@@ -337,8 +314,9 @@ describe('Kvittering', () => {
     expect(state.sykmeldingsperioder?.map(({ fom, tom }) => ({ fom, tom }))).toEqual(
       source.sykmeldingsperioder.map((periode) => ({ fom: parseIsoDate(periode.fom), tom: parseIsoDate(periode.tom) }))
     );
-    expect(state.kvitteringData?.agp).toMatchObject({ egenmeldinger, perioder: source.agp?.perioder });
+    expect(state.kvitteringData?.agp).toEqual(source.agp);
     expect(state.kvitteringData?.inntekt).toMatchObject(source.inntekt);
+    expect(state.kvitteringData?.inntekt).not.toHaveProperty('naturalytelser');
     expect(state.kvitteringData?.naturalytelser).toEqual(source.naturalytelser);
     expect(state.kvitteringData?.refusjon).toBeNull();
     expect(KvitteringNavNoInitSchema.shape.skjema.safeParse(state.kvitteringData).success).toBe(true);
@@ -384,7 +362,6 @@ describe('Kvittering', () => {
         ? {
             ...source.agp,
             perioder: source.agp.perioder?.map((p) => ({ ...p })) ?? [],
-            egenmeldinger: source.agp.egenmeldinger?.map((e) => ({ ...e })) ?? [],
             redusertLoennIAgp: source.agp.redusertLoennIAgp ? { ...source.agp.redusertLoennIAgp } : null
           }
         : null,
@@ -813,31 +790,75 @@ describe('Kvittering', () => {
 });
 
 describe('getServerSideProps', () => {
-  const originalEnv = process.env.NODE_ENV;
+  const kvittid = '8d50ef20-37b5-4829-ad83-56219e70b375';
+  const fetchBackend = vi.fn<typeof fetch>();
 
-  afterEach(() => {
-    vi.clearAllMocks();
-    vi.stubEnv('NODE_ENV', originalEnv);
+  beforeEach(() => {
+    vi.stubEnv('IM_API_URI', 'backend.invalid');
+    vi.stubEnv('INNSENDING_SELVBESTEMT_INNTEKTSMELDING_API', '/api/v1/selvbestemt-inntektsmelding');
+    vi.stubGlobal('fetch', fetchBackend);
+    fetchBackend.mockImplementation(async () => Response.json(kvitteringsresponsBackend));
+    useBoundStore.setState(initialState, true);
   });
 
-  it('returns props in development mode', async () => {
-    vi.stubEnv('NODE_ENV', 'development');
+  afterEach(() => {
+    cleanup();
+    useBoundStore.setState(initialState, true);
+    fetchBackend.mockReset();
+    vi.clearAllMocks();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
 
-    const context = serverSideContext({ kvittid: '8d50ef20-37b5-4829-ad83-56219e70b375' });
+  it.each([
+    ['med', '123e4567-e89b-12d3-a456-426614174000'],
+    ['uten', undefined]
+  ])('viser en gyldig backendkvittering %s vedtaksperiodeId', async (_, vedtaksperiodeId) => {
+    const selvbestemtInntektsmelding = { ...kvitteringsdataBackend.selvbestemtInntektsmelding, vedtaksperiodeId };
+    fetchBackend.mockResolvedValueOnce(Response.json({ success: { selvbestemtInntektsmelding } }));
 
-    const result = await getServerSideProps(context);
+    const result = await getServerSideProps(serverSideContext({ kvittid }));
 
-    expect(result).toHaveProperty('props');
     if (!('props' in result) || !result.props) {
       throw new Error('Expected receipt props');
     }
-    expect(result.props.kvittid).toBe('8d50ef20-37b5-4829-ad83-56219e70b375');
-    expect(result.props.dataFraBackend).toBe(true);
-    expect(result.props.kvittering).toMatchObject({
-      sykmeldt: { navn: 'Test Person' },
-      mottatt: '2023-01-20T10:00:00Z'
-    });
+    expect(result.props).toMatchObject({ kvittid, kvitteringStatus: 200, dataFraBackend: true });
+
+    render(<Kvittering {...result.props} />);
+
+    expect(screen.getByText(selvbestemtInntektsmelding.sykmeldt.navn)).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(useBoundStore.getState().vedtaksperiodeId).toBe(vedtaksperiodeId);
   });
+
+  it.each(['success', 'sykmeldt', 'avsender'] as const)(
+    'viser feildialogen når et 200-svar mangler %s',
+    async (felt) => {
+      const { selvbestemtInntektsmelding } = kvitteringsdataBackend;
+      const body =
+        felt === 'success'
+          ? kvitteringsdataBackend
+          : { success: { selvbestemtInntektsmelding: { ...selvbestemtInntektsmelding, [felt]: undefined } } };
+      fetchBackend.mockResolvedValueOnce(Response.json(body));
+
+      const result = await getServerSideProps(serverSideContext({ kvittid }));
+
+      expect(fetchBackend).toHaveBeenCalledOnce();
+      if (!('props' in result) || !result.props) {
+        throw new Error('Expected receipt props');
+      }
+      expect(result.props).toEqual({
+        kvittid,
+        kvittering: null,
+        kvitteringStatus: 500,
+        dataFraBackend: false
+      });
+
+      render(<Kvittering {...result.props} />);
+
+      expect(screen.getByRole('dialog', { name: 'Henting av kvitteringen feilet' })).toBeVisible();
+    }
+  );
 
   it('redirects to login when token is missing in production', async () => {
     vi.stubEnv('NODE_ENV', 'production');
@@ -871,7 +892,7 @@ describe('getServerSideProps', () => {
   it('returns props in production mode with valid token', async () => {
     vi.stubEnv('NODE_ENV', 'production');
 
-    const context = serverSideContext({ kvittid: 'test-uuid' });
+    const context = serverSideContext({ kvittid });
 
     const result = await getServerSideProps(context);
 
@@ -880,13 +901,8 @@ describe('getServerSideProps', () => {
 
   it('returns notFound when 404 error in production', async () => {
     vi.stubEnv('NODE_ENV', 'production');
-
-    const hentKvitteringsdataAgiSSR = await import('../../../utils/hentKvitteringsdataAgiSSR');
-    const error = new Error('Not found');
-    (error as Error & { status: number }).status = 404;
-    vi.mocked(hentKvitteringsdataAgiSSR.default).mockRejectedValueOnce(error);
-
-    const context = serverSideContext({ kvittid: 'test-uuid' });
+    fetchBackend.mockResolvedValueOnce(new Response(null, { status: 404 }));
+    const context = serverSideContext({ kvittid });
 
     const result = await getServerSideProps(context);
 
@@ -908,11 +924,10 @@ describe('getServerSideProps', () => {
     async ({ status, expectedStatus }) => {
       vi.stubEnv('NODE_ENV', 'production');
 
-      const hentKvitteringsdataAgiSSR = await import('../../../utils/hentKvitteringsdataAgiSSR');
       const error = Object.assign(new Error('Server error'), { status });
-      vi.mocked(hentKvitteringsdataAgiSSR.default).mockRejectedValueOnce(error);
+      fetchBackend.mockRejectedValueOnce(error);
 
-      const context = serverSideContext({ kvittid: 'test-uuid' });
+      const context = serverSideContext({ kvittid });
 
       const result = await getServerSideProps(context);
 
@@ -928,32 +943,12 @@ describe('getServerSideProps', () => {
 
   it('returns store-based props without fetching when fromSubmit is set', async () => {
     vi.stubEnv('NODE_ENV', 'development');
-    const { default: fetchKvittering } = await import('../../../utils/hentKvitteringsdataAgiSSR');
-    vi.mocked(fetchKvittering).mockClear();
+    const result = await getServerSideProps(serverSideContext({ kvittid, fromSubmit: 'true' }));
 
-    const result = await getServerSideProps(serverSideContext({ kvittid: 'test-uuid', fromSubmit: 'true' }));
-
-    expect(fetchKvittering).not.toHaveBeenCalled();
+    expect(fetchBackend).not.toHaveBeenCalled();
     expect(result).toEqual({
       props: {
-        kvittid: 'test-uuid',
-        kvittering: null,
-        kvitteringStatus: 200,
-        dataFraBackend: false
-      }
-    });
-  });
-
-  it('returns null receipt props when the backend has no receipt', async () => {
-    vi.stubEnv('NODE_ENV', 'development');
-    const { default: fetchKvittering } = await import('../../../utils/hentKvitteringsdataAgiSSR');
-    vi.mocked(fetchKvittering).mockResolvedValueOnce({ data: null });
-
-    const result = await getServerSideProps(serverSideContext({ kvittid: 'test-uuid' }));
-
-    expect(result).toEqual({
-      props: {
-        kvittid: 'test-uuid',
+        kvittid,
         kvittering: null,
         kvitteringStatus: 200,
         dataFraBackend: false
