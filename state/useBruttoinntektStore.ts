@@ -106,7 +106,7 @@ const useBruttoinntektStore: StateCreator<CompleteState, [], [], BruttoinntektSt
   ) => {
     const aktuelleInntekter = finnAktuelleInntekter(tidligereInntekt, bestemmendeFravaersdag);
     let arrInntekter = Array.from(aktuelleInntekter);
-    arrInntekter = arrInntekter.filter(([_, belop]) => belop !== null && belop >= 0);
+    arrInntekter = arrInntekter.filter(([_, beloep]) => beloep !== null && beloep !== undefined && beloep >= 0);
     const sumInntekter = arrInntekter.reduce((prev, cur) => {
       if (cur[1] == null) {
         return prev;
