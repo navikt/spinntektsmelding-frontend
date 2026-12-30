@@ -218,7 +218,18 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     await expect(page.locator('[data-cy="bestemmendefravaersdag"]')).toHaveText('01.11.2025');
   });
 
-  test('selvbestemt med varig lønnsendring', async ({ page }) => {
+  async function testVarigLoennsendring(page: Page, manglerKvittering: boolean) {
+    let antallInnsendinger = 0;
+    const raaId = 'ugyldig-råverdi';
+    const konsollmeldinger: string[] = [];
+    if (manglerKvittering) {
+      page.on('console', (melding) => konsollmeldinger.push(melding.text()));
+      await page.route('*/**/api/team-logger', (route) => route.fulfill({ status: 204 }));
+      await page.route('*/**/api/selvbestemt-inntektsmelding', (route) => {
+        antallInnsendinger++;
+        return route.fulfill({ status: 201, json: { selvbestemtId: raaId } });
+      });
+    }
     await page.route('*/**/api/sp-soeknader', (r) =>
       r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(spSoeknader) })
     );
@@ -259,8 +270,34 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
 
     // assert payload
     const req2Promise = page.waitForRequest('*/**/api/selvbestemt-inntektsmelding');
+    const teamloggRequest = manglerKvittering
+      ? page.waitForRequest(
+          (request) =>
+            request.url().endsWith('/api/team-logger') && !!request.postData()?.includes('kvitterings_id_ugyldig')
+        )
+      : undefined;
     await formPage.clickButton('Send');
     const req2 = await req2Promise;
+    if (manglerKvittering) {
+      const logg = (await teamloggRequest)?.postData();
+      expect(logg).toContain('ugyldig_uuid');
+      expect(logg).toContain(raaId);
+      const varsel = page
+        .getByRole('alert')
+        .filter({ hasText: 'Inntektsmeldingen er sendt, men vi kan ikke vise kvitteringen.' });
+      await expect(varsel).toBeVisible();
+      const saksoversikt = varsel.getByRole('link', { name: 'Gå til saksoversikten for å sjekke status' });
+      const saksoversiktUrl = await saksoversikt.getAttribute('href');
+      expect(saksoversiktUrl).toBeTruthy();
+      await page.route(new URL(saksoversiktUrl!, page.url()).href, (route) => route.fulfill({ body: 'Saksoversikt' }));
+      await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
+      await expect(page).toHaveURL(/\/arbeidsgiverInitiertInnsending$/);
+      await saksoversikt.click();
+      await expect(page.getByText('Saksoversikt', { exact: true })).toBeVisible();
+      expect(antallInnsendinger).toBe(1);
+      expect(konsollmeldinger.join('\n')).not.toContain(raaId);
+      return;
+    }
     expect(JSON.parse(req2.postData()!)).toEqual({
       agp: {
         perioder: [{ fom: '2024-09-06', tom: '2024-09-15' }],
@@ -288,7 +325,10 @@ test.describe('Utfylling og innsending av selvbestemt skjema', () => {
     });
 
     await expect(page.locator("h2:has-text('Kvittering - innsendt inntektsmelding')")).toBeVisible();
-  });
+  }
+
+  test('selvbestemt med varig lønnsendring', ({ page }) => testVarigLoennsendring(page, false));
+  test('bekreftet selvbestemt innsending uten kvittering', ({ page }) => testVarigLoennsendring(page, true));
 
   test('endring av historisk fiskermelding beholder arbeidsforholdstype og meldings-ID', async ({ page }) => {
     const formPage = new FormPage(page);

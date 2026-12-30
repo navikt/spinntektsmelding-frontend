@@ -9,12 +9,12 @@ import useBoundStore from '../../state/useBoundStore';
 import mockRouter from 'next-router-mock';
 import useFyllAapenInnsending from '../../state/useFyllAapenInnsending';
 import { postInnsending } from '../../utils/postInnsending';
+import { safeTeamLogger } from '../../utils/safeTeamLogger';
 
 vi.mock('next/router', () => require('next-router-mock'));
 vi.mock('../../state/useBoundStore');
 vi.mock('../state/useFyllInnsending');
 vi.mock('../../utils/logEvent', { spy: true });
-vi.mock('../../utils/isValidUUID', () => ({ default: vi.fn().mockReturnValue(true) }));
 vi.mock('./useErrorResponse');
 vi.mock('../schema/FullInnsendingSchema', () => ({
   default: { safeParse: vi.fn().mockReturnValue({ success: true }) }
@@ -24,12 +24,26 @@ vi.mock('../schema/ResponseBackendErrorSchema', () => ({
 }));
 vi.mock('../../state/useFyllAapenInnsending');
 vi.mock('../../utils/postInnsending', { spy: true });
+vi.mock('../../utils/safeTeamLogger', () => ({ safeTeamLogger: { errorKunTeamlogg: vi.fn() } }));
 
 describe('useSendInnArbeidsgiverInitiertSkjema', () => {
   const innsendingFeiletIngenTilgang = vi.fn();
+  const visManglendeKvittering = vi.fn();
+  const setKvitteringData = vi.fn();
+  const setMottatt = vi.fn();
   const analyticsComponent = 'testComponent';
   const defaultFormData = { bekreft_opplysninger: true } as z.infer<typeof HovedskjemaSchema>;
   const pathSlug = 'arbeidsgiverInitiertInnsending';
+  const eksisterendeId = 'f32852af-888e-4d0c-ad67-081f22ee5c12';
+  const renderInnsending = (status = SkjemaStatus.FULL) =>
+    renderHook(() =>
+      useSendInnArbeidsgiverInitiertSkjema(
+        innsendingFeiletIngenTilgang,
+        analyticsComponent,
+        status,
+        visManglendeKvittering
+      )
+    );
 
   // Setup default mock store state
   const setupMockStore = () => {
@@ -41,14 +55,14 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
         feilVedLasting: { persondata: null, arbeidsgiverdata: null },
         fyllFeilmeldinger: vi.fn(),
         setSkalViseFeilmeldinger: vi.fn(),
-        setMottatt: vi.fn(),
+        setMottatt,
         harRefusjonEndringer: vi.fn(),
         arbeidsgiverKanFlytteSkjæringstidspunkt: vi.fn(),
         setEndringAarsaker: vi.fn(),
         setBareNyMaanedsinntekt: vi.fn(),
         setInnsenderTelefon: vi.fn(),
         initNaturalytelser: vi.fn(),
-        setKvitteringData: vi.fn(),
+        setKvitteringData,
         leggTilFeilmelding: vi.fn(),
         fullLonnIArbeidsgiverPerioden: { status: 'Ja' },
         lonnISykefravaeret: { status: 'Nei' },
@@ -69,9 +83,7 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
     setupMockStore();
     (useFyllAapenInnsending as unknown as Mock).mockReturnValue(vi.fn().mockReturnValue({ success: true }));
 
-    const { result } = renderHook(() =>
-      useSendInnArbeidsgiverInitiertSkjema(innsendingFeiletIngenTilgang, analyticsComponent, SkjemaStatus.FULL)
-    );
+    const { result } = renderInnsending();
 
     const response = await result.current({
       pathSlug,
@@ -88,9 +100,7 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
     setupMockStore();
     const fyllInnsending = vi.fn().mockReturnValue({ success: false, error: { issues: [] } });
     vi.mocked(useFyllAapenInnsending).mockReturnValue(fyllInnsending);
-    const { result } = renderHook(() =>
-      useSendInnArbeidsgiverInitiertSkjema(innsendingFeiletIngenTilgang, analyticsComponent, SkjemaStatus.FULL)
-    );
+    const { result } = renderInnsending();
     const sendInn = result.current;
     vi.mocked(useBoundStore.getState).mockReturnValue({ ...useBoundStore.getState(), selvbestemtType: 'Fisker' });
 
@@ -115,9 +125,7 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
       })
     );
 
-    const { result } = renderHook(() =>
-      useSendInnArbeidsgiverInitiertSkjema(innsendingFeiletIngenTilgang, analyticsComponent, SkjemaStatus.FULL)
-    );
+    const { result } = renderInnsending();
 
     await act(async () => {
       await result.current({ pathSlug, isDirtyForm: true, formData: defaultFormData, erBegrensetForespoersel: false });
@@ -160,9 +168,7 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
         })
       );
 
-      const { result } = renderHook(() =>
-        useSendInnArbeidsgiverInitiertSkjema(innsendingFeiletIngenTilgang, analyticsComponent, status)
-      );
+      const { result } = renderInnsending(status);
 
       global.fetch = vi.fn().mockResolvedValue({
         status: 201,
@@ -189,6 +195,53 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
     }
   );
 
+  it.each([
+    { slug: pathSlug, body: {}, aarsak: 'mangler_id' },
+    { slug: pathSlug, body: null, aarsak: 'uleselig_respons' },
+    { slug: pathSlug, body: { selvbestemtId: 123 }, aarsak: 'feil_datatype', raaId: 123 },
+    { slug: pathSlug, body: { selvbestemtId: { annet: 'ikke logg' } }, aarsak: 'feil_datatype' },
+    { slug: pathSlug, body: { selvbestemtId: '../ugyldig' }, aarsak: 'ugyldig_uuid', raaId: '../ugyldig' },
+    { slug: eksisterendeId, body: {}, aarsak: null },
+    { slug: eksisterendeId, body: null, aarsak: null },
+    { slug: eksisterendeId, body: { selvbestemtId: null }, aarsak: 'feil_datatype', raaId: null }
+  ])('navigerer bare med gyldig kvitterings-ID: $slug, $body', async ({ slug, body, aarsak, raaId }) => {
+    setupMockStore();
+    vi.mocked(useFyllAapenInnsending).mockReturnValue(
+      vi.fn().mockReturnValue({ success: true, data: { agp: null, inntekt: { beloep: 50000 } } })
+    );
+    await mockRouter.push('/innsending');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status: 201, json: vi.fn().mockResolvedValue(body) }));
+    const { result } = renderInnsending(SkjemaStatus.SELVBESTEMT);
+
+    await act(async () => {
+      await result.current({
+        pathSlug: slug,
+        isDirtyForm: true,
+        formData: defaultFormData,
+        erBegrensetForespoersel: false
+      });
+    });
+
+    const naviger = aarsak === null;
+    expect(mockRouter.asPath).toBe(naviger ? `/kvittering/agi/${eksisterendeId}` : '/innsending');
+    expect(visManglendeKvittering).toHaveBeenCalledTimes(naviger ? 0 : 1);
+    expect(setKvitteringData).toHaveBeenCalledTimes(naviger ? 1 : 0);
+    expect(setMottatt).toHaveBeenCalledTimes(naviger ? 1 : 0);
+    if (aarsak) {
+      expect(safeTeamLogger.errorKunTeamlogg).toHaveBeenCalledExactlyOnceWith(
+        {
+          feilkode: 'kvitterings_id_ugyldig',
+          aarsak,
+          innsending: slug === eksisterendeId ? 'endring' : 'ny',
+          selvbestemtId: raaId
+        },
+        expect.any(String)
+      );
+    } else {
+      expect(safeTeamLogger.errorKunTeamlogg).not.toHaveBeenCalled();
+    }
+  });
+
   it('should handle server error 500', async () => {
     setupMockStore();
     (useFyllAapenInnsending as unknown as Mock).mockReturnValue(
@@ -204,9 +257,7 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
       })
     );
 
-    const { result } = renderHook(() =>
-      useSendInnArbeidsgiverInitiertSkjema(innsendingFeiletIngenTilgang, analyticsComponent, SkjemaStatus.FULL)
-    );
+    const { result } = renderInnsending();
 
     global.fetch = vi.fn().mockResolvedValue({
       status: 500,
@@ -238,9 +289,7 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
       })
     );
 
-    const { result } = renderHook(() =>
-      useSendInnArbeidsgiverInitiertSkjema(innsendingFeiletIngenTilgang, analyticsComponent, SkjemaStatus.FULL)
-    );
+    const { result } = renderInnsending();
 
     global.fetch = vi.fn().mockResolvedValue({
       status: 401,
@@ -259,9 +308,7 @@ describe('useSendInnArbeidsgiverInitiertSkjema', () => {
     (useFyllAapenInnsending as unknown as Mock).mockReturnValue(
       vi.fn().mockReturnValue({ success: true, data: { agp: null, inntekt: { beloep: 50000 } } })
     );
-    const { result } = renderHook(() =>
-      useSendInnArbeidsgiverInitiertSkjema(innsendingFeiletIngenTilgang, analyticsComponent, SkjemaStatus.SELVBESTEMT)
-    );
+    const { result } = renderInnsending(SkjemaStatus.SELVBESTEMT);
 
     let response: Awaited<ReturnType<typeof result.current>>;
     await act(async () => {

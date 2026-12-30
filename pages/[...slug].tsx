@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { useForm, SubmitHandler, FormProvider, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { BodyLong, Button, Checkbox, Link } from '@navikt/ds-react';
+import { BodyLong, Button, Checkbox, Link, LocalAlert } from '@navikt/ds-react';
 
 import PageContent from '../components/PageContent/PageContent';
 import Skillelinje from '../components/Skillelinje/Skillelinje';
@@ -232,6 +232,8 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
   ansettelsesforhold
 }: InferGetServerSidePropsType<typeof getServerSideProps>) => {
   const [senderInn, setSenderInn] = useState<boolean>(false);
+  const [innsendingUtenKvittering, setInnsendingUtenKvittering] = useState(false);
+  const innsendingPaagaar = useRef(false);
   const lasterData = false;
   const [ingenTilgangOpen, setIngenTilgangOpen] = useState<boolean>(false);
 
@@ -292,7 +294,8 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
   const sendInnArbeidsgiverInitiertSkjema = useSendInnArbeidsgiverInitiertSkjema(
     setIngenTilgangOpen,
     'HovedskjemaArbeidsgiverInitiert',
-    skjemastatus
+    skjemastatus,
+    () => setInnsendingUtenKvittering(true)
   );
 
   const opplysningstyper = useBoundStore(useShallow((state) => state.hentPaakrevdOpplysningstyper()));
@@ -706,6 +709,8 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
   }, [opplysningstyper]);
 
   const submitForm: SubmitHandler<Skjema> = async (formData: Skjema) => {
+    if (innsendingPaagaar.current || innsendingUtenKvittering) return;
+    innsendingPaagaar.current = true;
     setSenderInn(true);
     if (selvbestemtInnsending) {
       formData.agp = {
@@ -724,6 +729,7 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
       } catch (error) {
         logger.warn({ err: error }, 'Uventet feil ved innsending av arbeidsgiverinitiert skjema');
       } finally {
+        innsendingPaagaar.current = false;
         setSenderInn(false);
       }
 
@@ -752,6 +758,7 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
     } catch (error) {
       logger.warn({ err: error }, 'Uventet feil ved innsending av skjema');
     } finally {
+      innsendingPaagaar.current = false;
       setSenderInn(false);
     }
   };
@@ -828,9 +835,9 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
         <FormProvider {...methods}>
           <form
             className={styles.padded}
-            onSubmit={handleSubmit(submitForm, (errors) =>
-              logger.info('Submit feil i felter: %j', Object.keys(errors))
-            )}
+            onSubmit={(event) =>
+              handleSubmit(submitForm, (errors) => logger.info('Submit feil i felter: %j', Object.keys(errors)))(event)
+            }
           >
             <Person />
             <Skillelinje />
@@ -921,9 +928,26 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
               <Feilmelding id='errors.bekreft_opplysninger'>{errors.bekreft_opplysninger.message}</Feilmelding>
             )}
             <Feilsammendrag skjemafeil={memoErrors} />
+            {innsendingUtenKvittering && (
+              <LocalAlert status='warning'>
+                <LocalAlert.Header>
+                  <LocalAlert.Title as='h2'>
+                    Inntektsmeldingen er sendt, men vi kan ikke vise kvitteringen.
+                  </LocalAlert.Title>
+                </LocalAlert.Header>
+                <LocalAlert.Content>
+                  <Link href={environment.saksoversiktUrl}>Gå til saksoversikten for å sjekke status</Link>
+                </LocalAlert.Content>
+              </LocalAlert>
+            )}
             <div className={styles.outerButtonWrapper}>
               <div className={styles.buttonWrapper}>
-                <Button className={styles.sendButton} loading={senderInn} id='knapp-innsending'>
+                <Button
+                  className={styles.sendButton}
+                  loading={senderInn}
+                  disabled={innsendingUtenKvittering}
+                  id='knapp-innsending'
+                >
                   Send
                 </Button>
 

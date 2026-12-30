@@ -63,6 +63,11 @@ slik at logger og traces kan kobles sammen i Grafana. Uten aktiv span utelates f
 Ikke registrer en ekstra OpenTelemetry-SDK ved siden av Nais-agenten.
 Ikke logg tokens, request-/response-body eller personopplysninger.
 
+Ved bekreftet selvbestemt innsending uten gyldig kvitterings-ID logger nettleseren
+feilkategori, innsendingstype og eventuell rå ID-verdi (bare enkeltverdier) til teamloggen,
+uten å logge resten av responsen eller skrive råverdien til nettleserkonsollen.
+Hvis teamloggingen feiler, skriver `safeTeamLogger` bare en fast melding til ordinær logg.
+
 Docker-imaget bruker `pino-socket` og dets avhengigheter fra den låste pnpm-installasjonen via
 Next.js sin standalone-output. [Docker-bygget](./Dockerfile) sjekker at Pino-workeren kan sende
 en syntetisk logg til en lokal TCP-lytter før imaget publiseres.

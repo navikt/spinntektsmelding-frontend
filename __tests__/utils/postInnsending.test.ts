@@ -276,7 +276,7 @@ describe('postInnsending', () => {
     expect(warnSpy).toHaveBeenCalled();
   });
 
-  it('logger sanert melding med logger når teamLogger feiler', async () => {
+  it('logger bare en fast fallbackmelding når teamLogger feiler', async () => {
     const fnr = '12345678901';
     const orgnr = '123456789';
     const requestBody = { fnr, orgnr };
@@ -293,14 +293,7 @@ describe('postInnsending', () => {
     await postInnsending({ ...options, body: requestBody });
 
     expect(teamLoggerWarnSpy).toHaveBeenCalledTimes(1);
-    expect(warnSpy).toHaveBeenLastCalledWith(
-      `Feil ved innsending av skjema - 400 - BadRequest undefined ${JSON.stringify({ error: validationError })
-        .replace(fnr, '[redacted]')
-        .replace(
-          orgnr,
-          '[redacted]'
-        )} ${JSON.stringify(requestBody).replace(fnr, '[redacted]').replace(orgnr, '[redacted]')}`
-    );
+    expect(warnSpy).toHaveBeenLastCalledWith('Kunne ikke skrive til teamloggen');
     expect(warnSpy).not.toHaveBeenLastCalledWith(expect.stringContaining(fnr));
     expect(warnSpy).not.toHaveBeenLastCalledWith(expect.stringContaining(orgnr));
   });
@@ -437,24 +430,6 @@ describe('postInnsending', () => {
     expect(setErrorResponse).toHaveBeenCalled();
     expect(setShowErrorList).toHaveBeenCalledWith(true);
   });
-
-  it.each(['12345678', '123456789', '12345678901'])(
-    'maskerer %s i fallbackloggen når teamloggeren feiler',
-    async (nummer) => {
-      global.fetch = vi
-        .fn()
-        .mockResolvedValue(buildResponse(400, { error: 'Ugyldig skjema', valideringsfeil: ['Ugyldig skjema'] }));
-      teamLoggerWarnSpy.mockImplementation(() => {
-        throw new Error('Teamlogger utilgjengelig');
-      });
-
-      await postInnsending({ ...options, body: { nummer } });
-
-      expect(teamLoggerWarnSpy).toHaveBeenCalledWith(expect.stringContaining(nummer));
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('"nummer":"[redacted]"'));
-      expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining(nummer));
-    }
-  );
 
   it('logger 404 feil', async () => {
     global.fetch = vi.fn().mockResolvedValue(buildResponse(404));

@@ -19,6 +19,8 @@ import {
 import { LonnIArbeidsgiverperioden } from '../state/state';
 import { z } from 'zod';
 import { HovedskjemaSchema } from '../schema/HovedskjemaSchema';
+import validerKvitteringsId from './validerKvitteringsId';
+import { safeTeamLogger } from './safeTeamLogger';
 
 type ValiderteAapenInnsending = ReturnType<ReturnType<typeof useFyllAapenInnsending>>;
 type Skjema = z.infer<typeof HovedskjemaSchema>;
@@ -33,7 +35,8 @@ type SendInnArbeidsgiverInitiertSkjemaParams = {
 export default function useSendInnArbeidsgiverInitiertSkjema(
   innsendingFeiletIngenTilgang: (feilet: boolean) => void,
   analyticsComponent: string,
-  skjemastatus: SkjemaStatus
+  skjemastatus: SkjemaStatus,
+  visManglendeKvittering: () => void
 ) {
   const fyllFeilmeldinger = useBoundStore((state) => state.fyllFeilmeldinger);
   const setSkalViseFeilmeldinger = useBoundStore((state) => state.setSkalViseFeilmeldinger);
@@ -123,27 +126,39 @@ export default function useSendInnArbeidsgiverInitiertSkjema(
       return false;
     }
 
-    // Success path
-    setKvitteringData(validerteData.data);
     fyllFeilmeldinger([]);
 
     const innsending = { ...validerteData.data, selvbestemtId: isValidUUID(pathSlug) ? pathSlug : null };
 
     const URI = environment.innsendingAGInitiertUrl;
 
-    type SuccessBody = { selvbestemtId?: string } | null;
-    return postInnsending<typeof innsending, SuccessBody>({
+    return postInnsending({
       url: URI,
       body: innsending,
       analyticsComponent,
       onUnauthorized: () => innsendingFeiletIngenTilgang(true),
       onSuccess: async (body) => {
-        if (body?.selvbestemtId) pathSlug = body.selvbestemtId;
+        const resultat = validerKvitteringsId(body, innsending.selvbestemtId);
+        if ('feil' in resultat) {
+          void safeTeamLogger.errorKunTeamlogg(
+            {
+              feilkode: 'kvitterings_id_ugyldig',
+              aarsak: resultat.feil,
+              innsending: innsending.selvbestemtId ? 'endring' : 'ny',
+              selvbestemtId: resultat.verdi
+            },
+            'Innsendingen er mottatt, men responsen mangler en gyldig kvitterings-ID'
+          );
+          visManglendeKvittering();
+          return;
+        }
+        const kvitteringsId = resultat.id;
+        setKvitteringData(validerteData.data);
         setMottatt(new Date());
         if (skjemastatus === SkjemaStatus.SELVBESTEMT) {
-          await router.push(`/kvittering/agi/${pathSlug}?fromSubmit=true`, `/kvittering/agi/${pathSlug}`);
+          await router.push(`/kvittering/agi/${kvitteringsId}?fromSubmit=true`, `/kvittering/agi/${kvitteringsId}`);
         } else {
-          await router.push(`/kvittering/${pathSlug}?fromSubmit=true`, `/kvittering/${pathSlug}`);
+          await router.push(`/kvittering/${kvitteringsId}?fromSubmit=true`, `/kvittering/${kvitteringsId}`);
         }
       },
       mapValidationErrors,

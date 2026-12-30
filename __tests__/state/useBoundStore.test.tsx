@@ -93,7 +93,12 @@ describe('smale abonnementer', () => {
     renderHook(() => {
       renderingAntall++;
       useSendInnSkjema(() => {}, 'test');
-      useSendInnArbeidsgiverInitiertSkjema(() => {}, 'test', SkjemaStatus.FULL);
+      useSendInnArbeidsgiverInitiertSkjema(
+        () => {},
+        'test',
+        SkjemaStatus.FULL,
+        () => {}
+      );
     });
     const opprinneligAntall = renderingAntall;
 
