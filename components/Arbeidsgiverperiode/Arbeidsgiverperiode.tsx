@@ -263,7 +263,6 @@ export default function Arbeidsgiverperiode({
       resetField('agp.redusertLoennIAgp.beloep', { defaultValue: undefined });
       resetField('agp.redusertLoennIAgp.begrunnelse', { defaultValue: undefined });
       slettArbeidsgiverBetalerFullLonnIArbeidsgiverperioden();
-      setArbeidsgiverperiodeDisabled(false);
       if (skjemastatus !== SkjemaStatus.SELVBESTEMT) tilbakestillPerioder();
       else replace([{ fom: '', tom: '' }]);
       begrunnelseRedusertUtbetaling(undefined);
