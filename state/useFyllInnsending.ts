@@ -40,7 +40,8 @@ export default function useFyllInnsending() {
       setBareNyMaanedsinntekt,
       setInnsenderTelefon,
       initNaturalytelser,
-      setKvitteringData
+      setKvitteringData,
+      endretArbeidsgiverperiode
     } = useBoundStore.getState();
 
     setSkalViseFeilmeldinger(true);
@@ -69,7 +70,8 @@ export default function useFyllInnsending() {
               formatertePerioder,
               skjaeringstidspunkt,
               arbeidsgiverKanFlytteSkjæringstidspunkt(),
-              erBegrensetForespoersel
+              (erBegrensetForespoersel && !endretArbeidsgiverperiode) ||
+                (erBegrensetForespoersel && arbeidsgiverperiodeDisabled)
             )
           );
 
@@ -89,7 +91,8 @@ export default function useFyllInnsending() {
           inngangFraKvittering,
           undefined,
           beregnetSkjaeringstidspunkt,
-          erBegrensetForespoersel
+          (erBegrensetForespoersel && !endretArbeidsgiverperiode) ||
+            (erBegrensetForespoersel && arbeidsgiverperiodeDisabled)
         );
     const endringAarsakerParsed = skjemaData.inntekt?.endringAarsaker
       ? skjemaData.inntekt?.endringAarsaker.map((endringAarsak) => {
@@ -205,7 +208,8 @@ function hentBestemmendeFraværsdag(
       formatertePerioder,
       skjaeringstidspunkt,
       arbeidsgiverKanFlytteSkjæringstidspunkt,
-      erBegrensetForespoersel
+      (erBegrensetForespoersel && !endretArbeidsgiverperiode) ||
+        (erBegrensetForespoersel && arbeidsgiverperiodeDisabled)
     );
   } else {
     return inngangFraKvittering ? formatIsoDate(bestemmendeFravaersdag) : formatIsoDate(beregnetSkjaeringstidspunkt);

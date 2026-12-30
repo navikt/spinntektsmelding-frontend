@@ -37,7 +37,8 @@ export default function useFyllAapenInnsending() {
       setEndringAarsaker,
       setBareNyMaanedsinntekt,
       soeknadIder,
-      arbeidsgiverKanFlytteSkjæringstidspunkt
+      arbeidsgiverKanFlytteSkjæringstidspunkt,
+      endretArbeidsgiverperiode
     } = useBoundStore.getState();
 
     const perioder = concatPerioder(sykmeldingsperioder, egenmeldingsperioder);
@@ -56,7 +57,8 @@ export default function useFyllAapenInnsending() {
             formatertePerioder,
             skjaeringstidspunkt,
             arbeidsgiverKanFlytteSkjæringstidspunkt(),
-            erBegrensetForespoersel
+            (erBegrensetForespoersel && !endretArbeidsgiverperiode) ||
+              (erBegrensetForespoersel && arbeidsgiverperiodeDisabled)
           )
         : skjaeringstidspunkt;
 

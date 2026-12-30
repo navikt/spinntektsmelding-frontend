@@ -251,6 +251,7 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
   const refusjonEndringer = useBoundStore((state) => state.refusjonEndringer);
   const mottattBestemmendeFravaersdag = useBoundStore((state) => state.mottattBestemmendeFravaersdag);
   const arbeidsgiverKanFlytteSkjaeringstidspunkt = useBoundStore((state) => !state.skjaeringstidspunkt);
+  const endretArbeidsgiverperiode = useBoundStore((state) => state.endretArbeidsgiverperiode);
 
   const [
     hentPaakrevdOpplysningstyper,
@@ -764,13 +765,15 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
       return parseIsoDate(foreslaattBestemmendeFravaersdag);
     }
     const altFravaer = finnFravaersperioder(sykmeldingsperioder, egenmeldingsperioder);
+
     const beregnetBestemmendeFraværsdagISO = finnBestemmendeFravaersdag(
       altFravaer,
       arbeidsgiverperioder,
       foreslaattBestemmendeFravaersdag,
       arbeidsgiverKanFlytteSkjaeringstidspunkt,
-      begrensetForespoersel
+      (begrensetForespoersel && !endretArbeidsgiverperiode) || (begrensetForespoersel && arbeidsgiverperiodeDisabled)
     );
+
     return parseIsoDate(beregnetBestemmendeFraværsdagISO);
   }, [
     arbeidsgiverperiodeDisabled,
@@ -782,9 +785,9 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
     foreslaattBestemmendeFravaersdag,
     arbeidsgiverKanFlytteSkjaeringstidspunkt,
     begrensetForespoersel,
-    mottattBestemmendeFravaersdag
+    mottattBestemmendeFravaersdag,
+    endretArbeidsgiverperiode
   ]);
-
   const beregnetBestemmendeFraværsdag = behandlingsdagerInnsending
     ? foreslaattBestemmendeFravaersdag
     : mellomregningBeregnetBestemmendeFraværsdag;
@@ -814,7 +817,6 @@ const Home: NextPage<InferGetServerSidePropsType<typeof getServerSideProps>> = (
 
   const sbBruttoinntekt = !error && !inngangFraKvittering ? data?.gjennomsnitt : undefined;
   const sbTidligereInntekt = !error && data?.historikk ? data?.historikk : undefined;
-
   return (
     <div className={styles.container}>
       <Head>
