@@ -74,7 +74,7 @@
     "eslint-config-next": "^16.5.3",
     "husky": "^9.1.7",
     "jest-axe": "11.0.0",
-    "knip": "6.58.0",
+    "knip": "6.59.0",
     "lint-staged": "17.7.1",
     "msw": "^3.0.13",
     "next-router-mock": "1.0.5",
