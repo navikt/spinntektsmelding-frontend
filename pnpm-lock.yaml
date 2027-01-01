@@ -347,8 +347,8 @@ importers:
         specifier: ^3.10.3
         version: 3.10.3
       timezone-mock:
-        specifier: ^1.4.3
-        version: 1.4.3
+        specifier: ^1.4.4
+        version: 1.4.4
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -4338,8 +4338,8 @@ packages:
   through2@4.0.2:
     resolution: {integrity: sha512-iOqSav00cVxEEICeD7TjLB1sueEL+81Wpzp2bY17uZjZN0pWZPuo4suZ/61VujxmqSGFfgOcNuTZ85QJwNZQpw==}
 
-  timezone-mock@1.4.3:
-    resolution: {integrity: sha512-sO5xj1j5bXgKPgUzbM/t0l2O3hZ2F22cczYRo7Kj2Pm8wfbMMw3ohyAunBBP0Vltkd4X3tF0rFu0WAlGvAClGg==}
+  timezone-mock@1.4.4:
+    resolution: {integrity: sha512-YV90ljGb0yWkfT742f+KeRsW0vIGTH7wa+XZHsnoO550Pc2/WFPLOJC1RtBVO/1GaJz753FUsnqHVNAxwMMOAw==}
 
   tiny-invariant@1.3.3:
     resolution: {integrity: sha512-+FbBPE1o9QAYvviau/qC5SE3caw21q3xkvWKBtja5vgqOWIHHJ3ioaq1VPfn/Szqctz2bU/oYeKd9/z5BL+PVg==}
@@ -8745,7 +8745,7 @@ snapshots:
     dependencies:
       readable-stream: 3.6.2
 
-  timezone-mock@1.4.3: {}
+  timezone-mock@1.4.4: {}
 
   tiny-invariant@1.3.3: {}
 
